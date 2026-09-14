@@ -2,6 +2,7 @@ package br.com.guilherme.financemanager.controller.auth;
 
 import br.com.guilherme.financemanager.dto.auth.LoginRequestDTO;
 import br.com.guilherme.financemanager.dto.auth.LoginResponseDTO;
+import br.com.guilherme.financemanager.service.auth.TokenService;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -21,14 +22,17 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthenticationManager authenticationManager;
+    private final TokenService tokenService;
 
     @PostMapping("/login")
     public ResponseEntity<LoginResponseDTO> login(@Valid @RequestBody final LoginRequestDTO loginRequestDTO) {
 
         Authentication authentication = UsernamePasswordAuthenticationToken.unauthenticated(loginRequestDTO.getUsername(), loginRequestDTO.getPassword());
 
-        authenticationManager.authenticate(authentication);
+        Authentication authenticated = authenticationManager.authenticate(authentication);
 
-        return ResponseEntity.ok(LoginResponseDTO.builder().token("TODO").build());
+        String token =  tokenService.generateToken(authenticated);
+
+        return ResponseEntity.ok(LoginResponseDTO.builder().token(token).build());
     }
 }
