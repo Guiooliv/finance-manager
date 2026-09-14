@@ -6,6 +6,7 @@ import br.com.guilherme.financemanager.service.user.UserService;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -17,18 +18,13 @@ public class UserController {
 
     private final UserService userService;
 
-    @GetMapping("/{id}")
-    public ResponseEntity<UserResponseDTO> findById(@PathVariable final Long id) {
-        return ResponseEntity.ok(userService.findById(id));
+    @GetMapping("/me")
+    public ResponseEntity<UserResponseDTO> getCurrentUser(Authentication authentication) {
+        return ResponseEntity.ok(userService.findByName(authentication.getName()));
     }
 
-    @GetMapping("/name/{name}")
-    public ResponseEntity<UserResponseDTO> findByName(@PathVariable final String name) {
-        return ResponseEntity.ok(userService.findByName(name));
-    }
-
-    @PatchMapping("/{id}")
-    public ResponseEntity<UserResponseDTO> updateUser(@PathVariable final Long id, @Valid @RequestBody final UserUpdateRequestDTO request) {
-        return ResponseEntity.ok(userService.updateUser(id, request));
+    @PatchMapping("/me")
+    public ResponseEntity<UserResponseDTO> updateUser(Authentication authentication, @Valid @RequestBody final UserUpdateRequestDTO request) {
+        return ResponseEntity.ok(userService.updateUser(authentication.getName(), request));
     }
 }

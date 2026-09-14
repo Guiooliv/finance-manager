@@ -1,6 +1,5 @@
 package br.com.guilherme.financemanager.service.user;
 
-import br.com.guilherme.financemanager.dto.user.UserCreateRequestDTO;
 import br.com.guilherme.financemanager.dto.user.UserResponseDTO;
 import br.com.guilherme.financemanager.dto.user.UserUpdateRequestDTO;
 import br.com.guilherme.financemanager.entity.UserEntity;
@@ -24,18 +23,6 @@ public class UserServiceImpl implements UserService {
     private final UserRepository userRepository;
 
     @Override
-    public @NonNull UserResponseDTO findById(@NonNull final Long id) {
-        log.debug("Buscando usuário por ID: {} -- Finding user by id: {}", id, id);
-
-        UserEntity userEntity = userRepository.findById(id)
-                .orElseThrow(UserNotFoundException::new);
-
-        log.debug("User found successfully, ID: {}", id);
-
-        return UserResponseDTO.from(userEntity);
-    }
-
-    @Override
     public @NonNull UserResponseDTO findByName(@NonNull final String name) {
         log.debug("Buscando usuário por NOME: {} -- Finding user by NAME: {}", name, name);
 
@@ -48,35 +35,12 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public @NonNull UserResponseDTO createUser(@NonNull final UserCreateRequestDTO request) {
-        String hash = passwordEncoder.encode(request.getPassword());
-        String emailNormalized = request.getEmail().trim().toLowerCase();
+    public @NonNull UserResponseDTO updateUser(@NonNull final String name, @NonNull final UserUpdateRequestDTO request) {
+        log.debug("Atualizando usuário: {} -- Updating user: {}", name, name);
 
-        validateEmail(emailNormalized);
-
-        UserEntity userEntity = UserEntity.builder()
-                .name(request.getName())
-                .email(emailNormalized)
-                .passwordHash(hash)
-                .createdAt(LocalDateTime.now(ZoneId.of("America/Fortaleza")))
-                .updatedAt(null)
-                .build();
-
-        userRepository.save(userEntity);
-
-        return UserResponseDTO.from(userEntity);
-    }
-
-    @Override
-    public @NonNull UserResponseDTO updateUser(@NonNull final Long id, @NonNull final UserUpdateRequestDTO request) {
-        log.debug("Atualizando usuário: {} -- Updating user: {}", id, id);
-
-        UserEntity userEntity = userRepository.findById(id)
+        UserEntity userEntity = userRepository.findByName(name)
                 .orElseThrow(UserNotFoundException::new);
 
-        if(request.getName() != null) {
-            userEntity.setName(request.getName());
-        }
         if(request.getEmail() != null) {
             String emailNormalized = request.getEmail().trim().toLowerCase();
 

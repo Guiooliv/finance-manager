@@ -13,8 +13,6 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class UserUpdateRequestDTO {
 
-    private String name;
-
     @Email(message = "Email inválido -- Invalid email")
     private String email;
 
