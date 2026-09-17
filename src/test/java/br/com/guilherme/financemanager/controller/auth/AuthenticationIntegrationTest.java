@@ -1,8 +1,10 @@
 package br.com.guilherme.financemanager.controller.auth;
 
 import br.com.guilherme.financemanager.dto.auth.LoginRequestDTO;
+import br.com.guilherme.financemanager.dto.user.UserUpdateRequestDTO;
 import br.com.guilherme.financemanager.entity.UserEntity;
 import br.com.guilherme.financemanager.repository.UserRepository;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -30,6 +32,7 @@ import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -59,6 +62,9 @@ class AuthenticationIntegrationTest {
     @Autowired
     private JwtEncoder jwtEncoder;
 
+    @Autowired
+    private EntityManager entityManager;
+
     private UserEntity user;
 
     @BeforeEach
@@ -86,6 +92,34 @@ class AuthenticationIntegrationTest {
                 .andExpect(jsonPath("$.id").value(user.getId().intValue()))
                 .andExpect(jsonPath("$.name").value(USERNAME))
                 .andExpect(jsonPath("$.email").value(EMAIL));
+    }
+
+    @Test
+    void shouldUpdateCurrentUserWithIssuedToken() throws Exception {
+        String response = login(USERNAME, PASSWORD)
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String token = jsonMapper.readTree(response).get("token").asString();
+        String updatedEmail = "updated@example.com";
+        String updatedPassword = "new-password123";
+        UserUpdateRequestDTO request = new UserUpdateRequestDTO(updatedEmail, updatedPassword);
+
+        mockMvc.perform(patch("/users/me")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(user.getId().intValue()))
+                .andExpect(jsonPath("$.name").value(USERNAME))
+                .andExpect(jsonPath("$.email").value(updatedEmail));
+
+        // Reload from the database instead of asserting against a managed entity.
+        entityManager.flush();
+        entityManager.clear();
+        UserEntity updatedUser = userRepository.findById(user.getId()).orElseThrow();
+        assertThat(updatedUser.getEmail()).isEqualTo(updatedEmail);
+        assertThat(passwordEncoder.matches(updatedPassword, updatedUser.getPasswordHash())).isTrue();
+        assertThat(passwordEncoder.matches(PASSWORD, updatedUser.getPasswordHash())).isFalse();
     }
 
     @ParameterizedTest
