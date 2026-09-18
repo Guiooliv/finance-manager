@@ -11,6 +11,7 @@ import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -35,6 +36,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @Transactional
     public @NonNull UserResponseDTO updateUser(@NonNull final String name, @NonNull final UserUpdateRequestDTO request) {
         log.debug("Atualizando usuário: {} -- Updating user: {}", name, name);
 
@@ -54,7 +56,6 @@ public class UserServiceImpl implements UserService {
         }
 
         userEntity.setUpdatedAt(LocalDateTime.now(ZoneId.of("America/Fortaleza")));
-        userRepository.save(userEntity);
 
         return UserResponseDTO.from(userEntity);
     }
