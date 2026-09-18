@@ -7,6 +7,7 @@ import lombok.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
 @Data
 @Builder
@@ -29,5 +30,11 @@ public class ExpenseResponseDTO {
                 .category(entity.getCategory())
                 .status(entity.getStatus())
                 .build();
+    }
+
+    public static List<ExpenseResponseDTO> from(@NonNull List<ExpenseEntity> entities) {
+        return entities.stream()
+                .map(ExpenseResponseDTO::from)
+                .toList();
     }
 }
