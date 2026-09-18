@@ -1,14 +1,10 @@
 package br.com.guilherme.financemanager.exception.usuario;
 
-public class UserException extends RuntimeException {
-    private static final String DEFAULT_MESSAGE =
-            "Ocorreu um erro ao processar os dados do usuário";
+import br.com.guilherme.financemanager.exception.ApplicationException;
+import org.springframework.http.HttpStatus;
 
-    public UserException() {
-        super(DEFAULT_MESSAGE);
-    }
-
-    public UserException(String message) {
-        super(message);
+public class UserException extends ApplicationException {
+    public UserException(String message, HttpStatus status) {
+        super(message, status);
     }
 }

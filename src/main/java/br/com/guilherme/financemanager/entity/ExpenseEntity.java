@@ -3,18 +3,16 @@ package br.com.guilherme.financemanager.entity;
 import br.com.guilherme.financemanager.enums.ExpenseCategory;
 import br.com.guilherme.financemanager.enums.ExpenseStatus;
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
+@Getter
+@Setter
+@Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Data
-@Builder
 @Entity
 @Table(name = "expenses")
 public class ExpenseEntity {
