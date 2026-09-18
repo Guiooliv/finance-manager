@@ -16,7 +16,7 @@ import java.time.LocalDate;
 @Data
 @Builder
 @Entity
-@Table(name = "expanse")
+@Table(name = "expenses")
 public class ExpenseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -34,6 +34,7 @@ public class ExpenseEntity {
     @Enumerated(EnumType.STRING)
     private ExpenseStatus  status;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "user_id", nullable = false)
     private UserEntity user;
 }
