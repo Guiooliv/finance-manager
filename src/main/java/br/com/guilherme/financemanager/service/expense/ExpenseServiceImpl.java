@@ -78,8 +78,8 @@ public class ExpenseServiceImpl implements ExpenseService {
         ExpenseEntity expense = expenseRepository.findByIdAndUser_Name(expenseId,username)
                 .orElseThrow(ExpenseNotFoundException::new);
 
-        if(request.getName() != null && !request.getName().isBlank()) {
-            expense.setName(request.getName());
+        if(request.getName() != null) {
+            expense.setName(request.getName().trim());
         }
         if(request.getAmount() != null) {
             expense.setAmount(request.getAmount());
