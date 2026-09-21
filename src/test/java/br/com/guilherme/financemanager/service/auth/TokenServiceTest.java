@@ -52,10 +52,11 @@ class TokenServiceTest {
         assertThat(token).isEqualTo("encoded-token");
         ArgumentCaptor<JwtEncoderParameters> captor = ArgumentCaptor.forClass(JwtEncoderParameters.class);
         verify(jwtEncoder).encode(captor.capture());
+
         JwtClaimsSet claims = captor.getValue().getClaims();
+
         assertThat(claims.getClaimAsString("iss")).isEqualTo("finance-manager");
         assertThat(claims.getSubject()).isEqualTo("guilherme");
-        // Check the actual invocation interval, without sleeps or an exact wall-clock expectation.
         assertThat(claims.getIssuedAt()).isBetween(before, after);
         assertThat(claims.getExpiresAt()).isEqualTo(Objects.requireNonNull(claims.getIssuedAt()).plus(Duration.ofMinutes(30)));
     }
