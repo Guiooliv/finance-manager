@@ -1,13 +1,50 @@
 package br.com.guilherme.financemanager.controller.expense;
 
+import br.com.guilherme.financemanager.dto.expense.ExpenseCreateRequestDTO;
+import br.com.guilherme.financemanager.dto.expense.ExpenseResponseDTO;
+import br.com.guilherme.financemanager.dto.expense.ExpenseUpdateRequestDTO;
+import br.com.guilherme.financemanager.service.expense.ExpenseService;
+import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @Validated
 @RestController
 @RequestMapping("/expenses")
 @AllArgsConstructor
 public class ExpenseController {
+
+    private final ExpenseService expenseService;
+
+    @PostMapping
+    public ResponseEntity<ExpenseResponseDTO> create(Authentication authentication, @RequestBody @Valid final ExpenseCreateRequestDTO createRequestDTO) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(expenseService.createExpense(authentication.getName(), createRequestDTO));
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<ExpenseResponseDTO> findById(@PathVariable final Long id, Authentication authentication) {
+        return ResponseEntity.ok(expenseService.findById(id, authentication.getName()));
+    }
+
+    @GetMapping
+    public ResponseEntity<List<ExpenseResponseDTO>> findAll(Authentication authentication) {
+        return ResponseEntity.ok(expenseService.findAll(authentication.getName()));
+    }
+
+    @PatchMapping("/{id}")
+    public ResponseEntity<ExpenseResponseDTO> update(@PathVariable final Long id, Authentication authentication, @Valid @RequestBody final ExpenseUpdateRequestDTO request){
+        return ResponseEntity.ok(expenseService.update(id, authentication.getName(), request));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<ExpenseResponseDTO> delete(@PathVariable final Long id, Authentication authentication) {
+        expenseService.deleteExpense(id, authentication.getName());
+        return ResponseEntity.noContent().build();
+    }
 }
