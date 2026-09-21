@@ -43,7 +43,7 @@ public class ExpenseController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<ExpenseResponseDTO> delete(@PathVariable final Long id, Authentication authentication) {
+    public ResponseEntity<Void> delete(@PathVariable final Long id, Authentication authentication) {
         expenseService.deleteExpense(id, authentication.getName());
         return ResponseEntity.noContent().build();
     }
