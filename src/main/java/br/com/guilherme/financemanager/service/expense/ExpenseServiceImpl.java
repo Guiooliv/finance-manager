@@ -33,7 +33,7 @@ public class ExpenseServiceImpl implements ExpenseService {
                 .orElseThrow(UserNotFoundException::new);
 
         ExpenseEntity expenseEntity = ExpenseEntity.builder()
-                .name(request.getName())
+                .name(request.getName().trim())
                 .amount(request.getAmount())
                 .date(request.getDate())
                 .category(request.getCategory())
