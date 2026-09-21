@@ -168,7 +168,7 @@ class ExpenseServiceImplTest {
         when(expenseRepository.findByIdAndUser_Name(10L, "guilherme"))
                 .thenReturn(Optional.of(expense));
 
-        ExpenseResponseDTO result = service.update(10L, "guilherme", request);
+        ExpenseResponseDTO result = service.updateExpense(10L, "guilherme", request);
 
         assertThat(result).isEqualTo(new ExpenseResponseDTO(10L, "Medicine",
                 new BigDecimal("80.00"), LocalDate.of(2026, 9, 21).plusDays(2),
@@ -189,7 +189,7 @@ class ExpenseServiceImplTest {
         when(expenseRepository.findByIdAndUser_Name(10L, "guilherme"))
                 .thenReturn(Optional.of(expense));
 
-        ExpenseResponseDTO result = service.update(10L, "guilherme", request);
+        ExpenseResponseDTO result = service.updateExpense(10L, "guilherme", request);
 
         assertThat(result).isEqualTo(new ExpenseResponseDTO(10L, "Lunch",
                 new BigDecimal("35.50"), LocalDate.of(2026, 9, 21),
@@ -210,7 +210,7 @@ class ExpenseServiceImplTest {
         when(expenseRepository.findByIdAndUser_Name(10L, "guilherme"))
                 .thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.update(10L, "guilherme", request))
+        assertThatThrownBy(() -> service.updateExpense(10L, "guilherme", request))
                 .isInstanceOf(ExpenseNotFoundException.class);
 
         verify(expenseRepository, never()).save(any(ExpenseEntity.class));

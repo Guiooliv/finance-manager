@@ -39,7 +39,7 @@ public class ExpenseController {
 
     @PatchMapping("/{id}")
     public ResponseEntity<ExpenseResponseDTO> update(@PathVariable final Long id, Authentication authentication, @Valid @RequestBody final ExpenseUpdateRequestDTO request){
-        return ResponseEntity.ok(expenseService.update(id, authentication.getName(), request));
+        return ResponseEntity.ok(expenseService.updateExpense(id, authentication.getName(), request));
     }
 
     @DeleteMapping("/{id}")

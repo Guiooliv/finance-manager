@@ -71,7 +71,7 @@ public class ExpenseServiceImpl implements ExpenseService {
 
     @Override
     @Transactional
-    public ExpenseResponseDTO update(Long expenseId, String username, ExpenseUpdateRequestDTO request) {
+    public ExpenseResponseDTO updateExpense(Long expenseId, String username, ExpenseUpdateRequestDTO request) {
         log.debug("Atualizando despesa ID: {} do usuário: {} --  id: {} user: {} ",
                 expenseId, username, expenseId, username);
 

@@ -13,7 +13,7 @@ public interface ExpenseService {
 
     ExpenseResponseDTO findById(Long expenseId, String username);
 
-    ExpenseResponseDTO update(Long expenseId, String username, ExpenseUpdateRequestDTO request);
+    ExpenseResponseDTO updateExpense(Long expenseId, String username, ExpenseUpdateRequestDTO request);
 
     void deleteExpense(Long expenseId, String username);
 }
