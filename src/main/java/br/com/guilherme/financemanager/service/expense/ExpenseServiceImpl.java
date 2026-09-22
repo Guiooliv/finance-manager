@@ -3,14 +3,17 @@ package br.com.guilherme.financemanager.service.expense;
 import br.com.guilherme.financemanager.dto.expense.ExpenseCreateRequestDTO;
 import br.com.guilherme.financemanager.dto.expense.ExpenseResponseDTO;
 import br.com.guilherme.financemanager.dto.expense.ExpenseUpdateRequestDTO;
+import br.com.guilherme.financemanager.dto.filter.ExpenseFilterDTO;
 import br.com.guilherme.financemanager.entity.ExpenseEntity;
 import br.com.guilherme.financemanager.entity.UserEntity;
 import br.com.guilherme.financemanager.exception.expense.ExpenseNotFoundException;
 import br.com.guilherme.financemanager.exception.usuario.UserNotFoundException;
 import br.com.guilherme.financemanager.repository.ExpenseRepository;
 import br.com.guilherme.financemanager.repository.UserRepository;
+import br.com.guilherme.financemanager.specification.ExpenseSpecifications;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -61,10 +64,11 @@ public class ExpenseServiceImpl implements ExpenseService {
     }
 
     @Override
-    public List<ExpenseResponseDTO> findAll(String username) {
-        log.debug("Buscando todas as despesas do usuario: {} -- Finding all expenses for the user: {}", username, username);
+    public List<ExpenseResponseDTO> findAll(String username, ExpenseFilterDTO filterDTO) {
 
-        List<ExpenseEntity> expenses = expenseRepository.findAllByUser_Name(username);
+        Specification<ExpenseEntity> specification = ExpenseSpecifications.withFilter(filterDTO, username);
+
+        List<ExpenseEntity> expenses = expenseRepository.findAll(specification);
 
         return ExpenseResponseDTO.from(expenses);
     }
