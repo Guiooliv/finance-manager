@@ -3,6 +3,7 @@ package br.com.guilherme.financemanager.controller.expense;
 import br.com.guilherme.financemanager.dto.expense.ExpenseCreateRequestDTO;
 import br.com.guilherme.financemanager.dto.expense.ExpenseResponseDTO;
 import br.com.guilherme.financemanager.dto.expense.ExpenseUpdateRequestDTO;
+import br.com.guilherme.financemanager.dto.filter.ExpenseFilterDTO;
 import br.com.guilherme.financemanager.service.expense.ExpenseService;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
@@ -33,8 +34,8 @@ public class ExpenseController {
     }
 
     @GetMapping
-    public ResponseEntity<List<ExpenseResponseDTO>> findAll(Authentication authentication) {
-        return ResponseEntity.ok(expenseService.findAll(authentication.getName()));
+    public ResponseEntity<List<ExpenseResponseDTO>> findAll(Authentication authentication, @ModelAttribute ExpenseFilterDTO filter) {
+        return ResponseEntity.ok(expenseService.findAll(authentication.getName(), filter));
     }
 
     @PatchMapping("/{id}")

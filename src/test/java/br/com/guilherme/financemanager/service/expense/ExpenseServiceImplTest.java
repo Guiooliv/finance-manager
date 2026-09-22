@@ -3,6 +3,7 @@ package br.com.guilherme.financemanager.service.expense;
 import br.com.guilherme.financemanager.dto.expense.ExpenseCreateRequestDTO;
 import br.com.guilherme.financemanager.dto.expense.ExpenseResponseDTO;
 import br.com.guilherme.financemanager.dto.expense.ExpenseUpdateRequestDTO;
+import br.com.guilherme.financemanager.dto.filter.ExpenseFilterDTO;
 import br.com.guilherme.financemanager.entity.ExpenseEntity;
 import br.com.guilherme.financemanager.entity.UserEntity;
 import br.com.guilherme.financemanager.enums.ExpenseCategory;
@@ -11,13 +12,16 @@ import br.com.guilherme.financemanager.exception.expense.ExpenseNotFoundExceptio
 import br.com.guilherme.financemanager.exception.usuario.UserNotFoundException;
 import br.com.guilherme.financemanager.repository.ExpenseRepository;
 import br.com.guilherme.financemanager.repository.UserRepository;
+import br.com.guilherme.financemanager.specification.ExpenseSpecifications;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.jpa.domain.Specification;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -27,6 +31,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -40,6 +45,9 @@ class ExpenseServiceImplTest {
 
     @Mock
     private UserRepository userRepository;
+
+    @Mock
+    private Specification<ExpenseEntity> specification;
 
     @InjectMocks
     private ExpenseServiceImpl service;
@@ -127,33 +135,73 @@ class ExpenseServiceImplTest {
     }
 
     @Test
-    void shouldReturnUserExpenses() {
+    void shouldFindAllWithoutOptionalFiltersAndReturnExpenseDTOs() {
+        ExpenseFilterDTO filter = new ExpenseFilterDTO();
         ExpenseEntity anotherExpense = ExpenseEntity.builder()
                 .id(11L)
                 .name("Bus")
                 .amount(new BigDecimal("5.00"))
-                .date(LocalDate.of(2026, 9, 21).plusDays(1))
+                .date(LocalDate.of(2026, 9, 22))
                 .category(ExpenseCategory.TRANSPORT)
                 .status(ExpenseStatus.PAID)
                 .user(user)
                 .build();
-        when(expenseRepository.findAllByUser_Name("guilherme")).thenReturn(List.of(expense, anotherExpense));
 
-        List<ExpenseResponseDTO> result = service.findAll("guilherme");
+        try (MockedStatic<ExpenseSpecifications> specifications = mockStatic(ExpenseSpecifications.class)) {
+            specifications.when(() -> ExpenseSpecifications.withFilter(filter, "guilherme"))
+                    .thenReturn(specification);
+            when(expenseRepository.findAll(specification)).thenReturn(List.of(expense, anotherExpense));
 
-        assertThat(result).containsExactlyInAnyOrder(
-                expectedResponse(),
-                new ExpenseResponseDTO(11L, "Bus", new BigDecimal("5.00"),
-                        LocalDate.of(2026, 9, 21).plusDays(1),
-                        ExpenseCategory.TRANSPORT, ExpenseStatus.PAID));
-        verify(expenseRepository).findAllByUser_Name("guilherme");
+            List<ExpenseResponseDTO> result = service.findAll("guilherme", filter);
+
+            assertThat(result).containsExactlyInAnyOrder(
+                    expectedResponse(),
+                    new ExpenseResponseDTO(11L, "Bus", new BigDecimal("5.00"),
+                            LocalDate.of(2026, 9, 22), ExpenseCategory.TRANSPORT, ExpenseStatus.PAID));
+            specifications.verify(() -> ExpenseSpecifications.withFilter(filter, "guilherme"));
+            verify(expenseRepository).findAll(specification);
+        }
     }
 
     @Test
-    void shouldReturnEmptyListWhenUserHasNoExpenses() {
-        when(expenseRepository.findAllByUser_Name("guilherme")).thenReturn(List.of());
+    void shouldFindAllUsingSpecificationBuiltFromUserAndFilters() {
+        ExpenseFilterDTO filter = ExpenseFilterDTO.builder()
+                .categories(List.of(ExpenseCategory.FOOD, ExpenseCategory.HEALTH))
+                .statuses(List.of(ExpenseStatus.PENDING, ExpenseStatus.PAID))
+                .dateFrom(LocalDate.of(2026, 9, 1))
+                .dateTo(LocalDate.of(2026, 9, 30))
+                .build();
 
-        assertThat(service.findAll("guilherme")).isEmpty();
+        try (MockedStatic<ExpenseSpecifications> specifications = mockStatic(ExpenseSpecifications.class)) {
+            specifications.when(() -> ExpenseSpecifications.withFilter(filter, "guilherme"))
+                    .thenReturn(specification);
+            when(expenseRepository.findAll(specification)).thenReturn(List.of(expense));
+
+            List<ExpenseResponseDTO> result = service.findAll("guilherme", filter);
+
+            assertThat(result).containsExactly(expectedResponse());
+            specifications.verify(() -> ExpenseSpecifications.withFilter(filter, "guilherme"));
+            verify(expenseRepository).findAll(specification);
+        }
+    }
+
+    @Test
+    void shouldReturnEmptyListWhenFindAllReturnsNoExpenses() {
+        ExpenseFilterDTO filter = ExpenseFilterDTO.builder()
+                .categories(List.of(ExpenseCategory.HEALTH))
+                .build();
+
+        try (MockedStatic<ExpenseSpecifications> specifications = mockStatic(ExpenseSpecifications.class)) {
+            specifications.when(() -> ExpenseSpecifications.withFilter(filter, "guilherme"))
+                    .thenReturn(specification);
+            when(expenseRepository.findAll(specification)).thenReturn(List.of());
+
+            List<ExpenseResponseDTO> result = service.findAll("guilherme", filter);
+
+            assertThat(result).isEmpty();
+            specifications.verify(() -> ExpenseSpecifications.withFilter(filter, "guilherme"));
+            verify(expenseRepository).findAll(specification);
+        }
     }
 
     @Test

@@ -7,6 +7,7 @@ import br.com.guilherme.financemanager.entity.ExpenseEntity;
 import br.com.guilherme.financemanager.entity.UserEntity;
 import br.com.guilherme.financemanager.enums.ExpenseCategory;
 import br.com.guilherme.financemanager.enums.ExpenseStatus;
+import br.com.guilherme.financemanager.exception.expense.InvalidExpenseDateRangeException;
 import br.com.guilherme.financemanager.repository.ExpenseRepository;
 import br.com.guilherme.financemanager.repository.UserRepository;
 import jakarta.persistence.EntityManager;
@@ -27,13 +28,9 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -63,12 +60,61 @@ class ExpenseControllerIntegrationTest {
     private ExpenseEntity anotherUsersExpense;
     private String authorization;
 
+    private ExpenseEntity saveExpense(UserEntity owner, String name) {
+        return saveExpense(owner, name, ExpenseCategory.FOOD, ExpenseStatus.PENDING,
+                LocalDate.of(2026, 9, 21));
+    }
+
+    private ExpenseEntity saveExpense(UserEntity owner, String name, ExpenseCategory category,
+                                      ExpenseStatus status, LocalDate date) {
+        return expenseRepository.saveAndFlush(ExpenseEntity.builder()
+                .name(name)
+                .amount(new BigDecimal("35.50"))
+                .date(date)
+                .category(category)
+                .status(status)
+                .user(owner)
+                .build());
+    }
+
+    private void saveExpensesForFiltering() {
+        ownExpense.setDate(LocalDate.of(2026, 9, 1));
+
+        saveExpense(user, "Netflix", ExpenseCategory.SUBSCRIPTION, ExpenseStatus.PAID,
+                LocalDate.of(2026, 9, 30));
+
+        saveExpense(user, "Medicine", ExpenseCategory.HEALTH, ExpenseStatus.PAID,
+                LocalDate.of(2026, 10, 1));
+
+        saveExpense(anotherUsersExpense.getUser(), "Private paid expense",
+                ExpenseCategory.SUBSCRIPTION, ExpenseStatus.PAID, LocalDate.of(2026, 9, 30));
+    }
+
+    private ExpenseCreateRequestDTO createRequest() {
+        return new ExpenseCreateRequestDTO("Bus", new BigDecimal("5.25"), LocalDate.of(2026, 9, 21),
+                ExpenseCategory.TRANSPORT, ExpenseStatus.PAID);
+    }
+
+    private ExpenseEntity reloadExpense(Long id) {
+        flushAndClear();
+        return expenseRepository.findById(id).orElseThrow();
+    }
+
+    private void flushAndClear() {
+        entityManager.flush();
+        entityManager.clear();
+    }
+
     @BeforeEach
     void setUp() throws Exception {
         String passwordHash = passwordEncoder.encode("password123");
+
         user = saveUser("guilherme", passwordHash);
+
         UserEntity anotherUser = saveUser("another-user", passwordHash);
+
         ownExpense = saveExpense(user, "Lunch");
+
         anotherUsersExpense = saveExpense(anotherUser, "Private expense");
 
         String response = mockMvc.perform(post("/auth/login")
@@ -76,8 +122,11 @@ class ExpenseControllerIntegrationTest {
                         .content(jsonMapper.writeValueAsString(new LoginRequestDTO("guilherme", "password123"))))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
+
         String token = jsonMapper.readTree(response).get("token").asString();
+
         assertThat(token).isNotBlank();
+
         authorization = "Bearer " + token;
     }
 
@@ -141,16 +190,118 @@ class ExpenseControllerIntegrationTest {
     }
 
     @Test
-    void shouldListOnlyAuthenticatedUsersExpenses() throws Exception {
-        mockMvc.perform(get("/expenses").header(HttpHeaders.AUTHORIZATION, authorization))
+    void shouldFindAllByCategory() throws Exception {
+        saveExpensesForFiltering();
+        flushAndClear();
+
+        mockMvc.perform(get("/expenses")
+                        .header(HttpHeaders.AUTHORIZATION, authorization)
+                        .param("categories", "FOOD"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].id").value(ownExpense.getId().intValue()))
-                .andExpect(jsonPath("$[0].name").value("Lunch"))
-                .andExpect(jsonPath("$[0].amount").value(35.5))
-                .andExpect(jsonPath("$[0].date").value("2026-09-21"))
-                .andExpect(jsonPath("$[0].category").value("FOOD"))
-                .andExpect(jsonPath("$[0].status").value("PENDING"));
+                .andExpect(jsonPath("$[*].name", containsInAnyOrder("Lunch")));
+    }
+
+    @Test
+    void shouldFindAllByMultipleCategories() throws Exception {
+        saveExpensesForFiltering();
+        flushAndClear();
+
+        mockMvc.perform(get("/expenses")
+                        .header(HttpHeaders.AUTHORIZATION, authorization)
+                        .param("categories", "FOOD", "HEALTH"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].name", containsInAnyOrder("Lunch", "Medicine")));
+    }
+
+    @Test
+    void shouldFindAllByStatus() throws Exception {
+        saveExpensesForFiltering();
+        flushAndClear();
+
+        mockMvc.perform(get("/expenses")
+                        .header(HttpHeaders.AUTHORIZATION, authorization)
+                        .param("statuses", "PAID"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].name", containsInAnyOrder("Netflix", "Medicine")));
+    }
+
+    @Test
+    void shouldFindAllByInclusiveDateRange() throws Exception {
+        saveExpensesForFiltering();
+
+        saveExpense(user, "August expense", ExpenseCategory.OTHER, ExpenseStatus.PENDING, LocalDate.of(2026, 8, 31));
+
+        saveExpense(user, "First day",
+                ExpenseCategory.FOOD,
+                ExpenseStatus.PENDING,
+                LocalDate.of(2026, 9, 1));
+
+        saveExpense(user, "Last day",
+                ExpenseCategory.OTHER,
+                ExpenseStatus.PAID,
+                LocalDate.of(2026, 9, 30));
+
+        flushAndClear();
+
+        mockMvc.perform(get("/expenses")
+                        .header(HttpHeaders.AUTHORIZATION, authorization)
+                        .param("dateFrom", "2026-09-01")
+                        .param("dateTo", "2026-09-30"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].name", containsInAnyOrder("Lunch","Netflix","First day", "Last day")));
+    }
+
+    @Test
+    void shouldRejectFindAllWithInvalidDateRange() throws Exception {
+        mockMvc.perform(get("/expenses")
+                        .header(HttpHeaders.AUTHORIZATION, authorization)
+                        .param("dateFrom", "2026-09-30")
+                        .param("dateTo", "2026-09-01"))
+                .andExpect(status().isBadRequest())
+                .andExpect(result -> assertThat(result.getResolvedException())
+                        .isInstanceOf(InvalidExpenseDateRangeException.class))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.path").value("/expenses"));
+    }
+
+    @Test
+    void shouldReturnOnlyAuthenticatedUsersExpensesWhenFiltering() throws Exception {
+        saveExpensesForFiltering();
+
+        saveExpense(
+                anotherUsersExpense.getUser(),
+                "Another user's food",
+                ExpenseCategory.FOOD,
+                ExpenseStatus.PENDING,
+                LocalDate.of(2026, 9, 21)
+        );
+
+        flushAndClear();
+
+        mockMvc.perform(get("/expenses")
+                        .header(HttpHeaders.AUTHORIZATION, authorization)
+                        .param("categories", "FOOD")
+                        .param("statuses", "PENDING"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].name", containsInAnyOrder("Lunch")));
+
+    }
+
+    @Test
+    void shouldFindAllByCategoryAndStatus() throws Exception {
+        saveExpensesForFiltering();
+        saveExpense(user, "Dinner", ExpenseCategory.FOOD, ExpenseStatus.PAID,
+                LocalDate.of(2026, 9, 21));
+        saveExpense(user, "Bus", ExpenseCategory.TRANSPORT, ExpenseStatus.PENDING,
+                LocalDate.of(2026, 9, 21));
+        flushAndClear();
+
+        mockMvc.perform(get("/expenses")
+                        .header(HttpHeaders.AUTHORIZATION, authorization)
+                        .param("categories", "FOOD")
+                        .param("statuses", "PENDING"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].name", containsInAnyOrder("Lunch")));
     }
 
     @Test
@@ -260,31 +411,5 @@ class ExpenseControllerIntegrationTest {
                 .passwordHash(passwordHash)
                 .createdAt(LocalDateTime.of(2026, 9, 21, 0, 0))
                 .build());
-    }
-
-    private ExpenseEntity saveExpense(UserEntity owner, String name) {
-        return expenseRepository.saveAndFlush(ExpenseEntity.builder()
-                .name(name)
-                .amount(new BigDecimal("35.50"))
-                .date(LocalDate.of(2026, 9, 21))
-                .category(ExpenseCategory.FOOD)
-                .status(ExpenseStatus.PENDING)
-                .user(owner)
-                .build());
-    }
-
-    private ExpenseCreateRequestDTO createRequest() {
-        return new ExpenseCreateRequestDTO("Bus", new BigDecimal("5.25"), LocalDate.of(2026, 9, 21),
-                ExpenseCategory.TRANSPORT, ExpenseStatus.PAID);
-    }
-
-    private ExpenseEntity reloadExpense(Long id) {
-        flushAndClear();
-        return expenseRepository.findById(id).orElseThrow();
-    }
-
-    private void flushAndClear() {
-        entityManager.flush();
-        entityManager.clear();
     }
 }
