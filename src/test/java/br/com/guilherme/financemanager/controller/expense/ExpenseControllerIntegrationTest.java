@@ -7,6 +7,7 @@ import br.com.guilherme.financemanager.entity.ExpenseEntity;
 import br.com.guilherme.financemanager.entity.UserEntity;
 import br.com.guilherme.financemanager.enums.ExpenseCategory;
 import br.com.guilherme.financemanager.enums.ExpenseStatus;
+import br.com.guilherme.financemanager.exception.expense.InvalidExpenseDateRangeException;
 import br.com.guilherme.financemanager.repository.ExpenseRepository;
 import br.com.guilherme.financemanager.repository.UserRepository;
 import jakarta.persistence.EntityManager;
@@ -201,6 +202,18 @@ class ExpenseControllerIntegrationTest {
     }
 
     @Test
+    void shouldFindAllByMultipleCategories() throws Exception {
+        saveExpensesForFiltering();
+        flushAndClear();
+
+        mockMvc.perform(get("/expenses")
+                        .header(HttpHeaders.AUTHORIZATION, authorization)
+                        .param("categories", "FOOD", "HEALTH"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].name", containsInAnyOrder("Lunch", "Medicine")));
+    }
+
+    @Test
     void shouldFindAllByStatus() throws Exception {
         saveExpensesForFiltering();
         flushAndClear();
@@ -236,6 +249,19 @@ class ExpenseControllerIntegrationTest {
                         .param("dateTo", "2026-09-30"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].name", containsInAnyOrder("Lunch","Netflix","First day", "Last day")));
+    }
+
+    @Test
+    void shouldRejectFindAllWithInvalidDateRange() throws Exception {
+        mockMvc.perform(get("/expenses")
+                        .header(HttpHeaders.AUTHORIZATION, authorization)
+                        .param("dateFrom", "2026-09-30")
+                        .param("dateTo", "2026-09-01"))
+                .andExpect(status().isBadRequest())
+                .andExpect(result -> assertThat(result.getResolvedException())
+                        .isInstanceOf(InvalidExpenseDateRangeException.class))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.path").value("/expenses"));
     }
 
     @Test
