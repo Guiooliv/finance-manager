@@ -7,6 +7,7 @@ import br.com.guilherme.financemanager.dto.filter.ExpenseFilterDTO;
 import br.com.guilherme.financemanager.entity.ExpenseEntity;
 import br.com.guilherme.financemanager.entity.UserEntity;
 import br.com.guilherme.financemanager.exception.expense.ExpenseNotFoundException;
+import br.com.guilherme.financemanager.exception.expense.InvalidExpenseDateRangeException;
 import br.com.guilherme.financemanager.exception.usuario.UserNotFoundException;
 import br.com.guilherme.financemanager.repository.ExpenseRepository;
 import br.com.guilherme.financemanager.repository.UserRepository;
@@ -65,6 +66,10 @@ public class ExpenseServiceImpl implements ExpenseService {
 
     @Override
     public List<ExpenseResponseDTO> findAll(String username, ExpenseFilterDTO filterDTO) {
+
+        if(filterDTO.getDateTo() != null && filterDTO.getDateFrom() != null && filterDTO.getDateFrom().isAfter(filterDTO.getDateTo())) {
+            throw new InvalidExpenseDateRangeException();
+        }
 
         Specification<ExpenseEntity> specification = ExpenseSpecifications.withFilter(filterDTO, username);
 
