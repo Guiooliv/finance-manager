@@ -4,6 +4,7 @@ import br.com.guilherme.financemanager.dto.expense.ExpenseCreateRequestDTO;
 import br.com.guilherme.financemanager.dto.expense.ExpenseResponseDTO;
 import br.com.guilherme.financemanager.dto.expense.ExpenseUpdateRequestDTO;
 import br.com.guilherme.financemanager.dto.filter.ExpenseFilterDTO;
+import br.com.guilherme.financemanager.dto.pagination.PageResponseDTO;
 import br.com.guilherme.financemanager.entity.ExpenseEntity;
 import br.com.guilherme.financemanager.entity.UserEntity;
 import br.com.guilherme.financemanager.enums.ExpenseCategory;
@@ -21,6 +22,11 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.math.BigDecimal;
@@ -137,6 +143,7 @@ class ExpenseServiceImplTest {
     @Test
     void shouldFindAllWithoutOptionalFiltersAndReturnExpenseDTOs() {
         ExpenseFilterDTO filter = new ExpenseFilterDTO();
+        Pageable pageable = PageRequest.of(1, 2, Sort.by("date").ascending());
         ExpenseEntity anotherExpense = ExpenseEntity.builder()
                 .id(11L)
                 .name("Bus")
@@ -150,21 +157,29 @@ class ExpenseServiceImplTest {
         try (MockedStatic<ExpenseSpecifications> specifications = mockStatic(ExpenseSpecifications.class)) {
             specifications.when(() -> ExpenseSpecifications.withFilter(filter, "guilherme"))
                     .thenReturn(specification);
-            when(expenseRepository.findAll(specification)).thenReturn(List.of(expense, anotherExpense));
+            when(expenseRepository.findAll(specification, pageable))
+                    .thenReturn(new PageImpl<>(List.of(expense, anotherExpense), pageable, 7));
 
-            List<ExpenseResponseDTO> result = service.findAll("guilherme", filter);
+            PageResponseDTO<ExpenseResponseDTO> result = service.findAll("guilherme", filter, pageable);
 
-            assertThat(result).containsExactlyInAnyOrder(
+            assertThat(result.getContent()).containsExactly(
                     expectedResponse(),
                     new ExpenseResponseDTO(11L, "Bus", new BigDecimal("5.00"),
                             LocalDate.of(2026, 9, 22), ExpenseCategory.TRANSPORT, ExpenseStatus.PAID));
+            assertThat(result.getPage()).isEqualTo(1);
+            assertThat(result.getSize()).isEqualTo(2);
+            assertThat(result.getTotalElements()).isEqualTo(7);
+            assertThat(result.getTotalPages()).isEqualTo(4);
+            assertThat(result.isFirst()).isFalse();
+            assertThat(result.isLast()).isFalse();
             specifications.verify(() -> ExpenseSpecifications.withFilter(filter, "guilherme"));
-            verify(expenseRepository).findAll(specification);
+            verify(expenseRepository).findAll(specification, pageable);
         }
     }
 
     @Test
     void shouldFindAllUsingSpecificationBuiltFromUserAndFilters() {
+        Pageable pageable = PageRequest.of(0, 5);
         ExpenseFilterDTO filter = ExpenseFilterDTO.builder()
                 .categories(List.of(ExpenseCategory.FOOD, ExpenseCategory.HEALTH))
                 .statuses(List.of(ExpenseStatus.PENDING, ExpenseStatus.PAID))
@@ -175,18 +190,26 @@ class ExpenseServiceImplTest {
         try (MockedStatic<ExpenseSpecifications> specifications = mockStatic(ExpenseSpecifications.class)) {
             specifications.when(() -> ExpenseSpecifications.withFilter(filter, "guilherme"))
                     .thenReturn(specification);
-            when(expenseRepository.findAll(specification)).thenReturn(List.of(expense));
+            when(expenseRepository.findAll(specification, pageable))
+                    .thenReturn(new PageImpl<>(List.of(expense), pageable, 1));
 
-            List<ExpenseResponseDTO> result = service.findAll("guilherme", filter);
+            PageResponseDTO<ExpenseResponseDTO> result = service.findAll("guilherme", filter, pageable);
 
-            assertThat(result).containsExactly(expectedResponse());
+            assertThat(result.getContent()).containsExactly(expectedResponse());
+            assertThat(result.getPage()).isZero();
+            assertThat(result.getSize()).isEqualTo(5);
+            assertThat(result.getTotalElements()).isEqualTo(1);
+            assertThat(result.getTotalPages()).isEqualTo(1);
+            assertThat(result.isFirst()).isTrue();
+            assertThat(result.isLast()).isTrue();
             specifications.verify(() -> ExpenseSpecifications.withFilter(filter, "guilherme"));
-            verify(expenseRepository).findAll(specification);
+            verify(expenseRepository).findAll(specification, pageable);
         }
     }
 
     @Test
-    void shouldReturnEmptyListWhenFindAllReturnsNoExpenses() {
+    void shouldReturnEmptyPageWhenFindAllReturnsNoExpenses() {
+        Pageable pageable = PageRequest.of(0, 5);
         ExpenseFilterDTO filter = ExpenseFilterDTO.builder()
                 .categories(List.of(ExpenseCategory.HEALTH))
                 .build();
@@ -194,13 +217,19 @@ class ExpenseServiceImplTest {
         try (MockedStatic<ExpenseSpecifications> specifications = mockStatic(ExpenseSpecifications.class)) {
             specifications.when(() -> ExpenseSpecifications.withFilter(filter, "guilherme"))
                     .thenReturn(specification);
-            when(expenseRepository.findAll(specification)).thenReturn(List.of());
+            when(expenseRepository.findAll(specification, pageable)).thenReturn(Page.empty(pageable));
 
-            List<ExpenseResponseDTO> result = service.findAll("guilherme", filter);
+            PageResponseDTO<ExpenseResponseDTO> result = service.findAll("guilherme", filter, pageable);
 
-            assertThat(result).isEmpty();
+            assertThat(result.getContent()).isEmpty();
+            assertThat(result.getPage()).isZero();
+            assertThat(result.getSize()).isEqualTo(5);
+            assertThat(result.getTotalElements()).isZero();
+            assertThat(result.getTotalPages()).isZero();
+            assertThat(result.isFirst()).isTrue();
+            assertThat(result.isLast()).isTrue();
             specifications.verify(() -> ExpenseSpecifications.withFilter(filter, "guilherme"));
-            verify(expenseRepository).findAll(specification);
+            verify(expenseRepository).findAll(specification, pageable);
         }
     }
 

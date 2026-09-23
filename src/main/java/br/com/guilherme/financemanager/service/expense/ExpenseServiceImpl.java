@@ -4,6 +4,7 @@ import br.com.guilherme.financemanager.dto.expense.ExpenseCreateRequestDTO;
 import br.com.guilherme.financemanager.dto.expense.ExpenseResponseDTO;
 import br.com.guilherme.financemanager.dto.expense.ExpenseUpdateRequestDTO;
 import br.com.guilherme.financemanager.dto.filter.ExpenseFilterDTO;
+import br.com.guilherme.financemanager.dto.pagination.PageResponseDTO;
 import br.com.guilherme.financemanager.entity.ExpenseEntity;
 import br.com.guilherme.financemanager.entity.UserEntity;
 import br.com.guilherme.financemanager.exception.expense.ExpenseNotFoundException;
@@ -14,11 +15,12 @@ import br.com.guilherme.financemanager.repository.UserRepository;
 import br.com.guilherme.financemanager.specification.ExpenseSpecifications;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 
 @Slf4j
 @Service
@@ -65,7 +67,7 @@ public class ExpenseServiceImpl implements ExpenseService {
     }
 
     @Override
-    public List<ExpenseResponseDTO> findAll(String username, ExpenseFilterDTO filterDTO) {
+    public PageResponseDTO<ExpenseResponseDTO> findAll(String username, ExpenseFilterDTO filterDTO, Pageable pageable) {
 
         if(filterDTO.getDateTo() != null && filterDTO.getDateFrom() != null && filterDTO.getDateFrom().isAfter(filterDTO.getDateTo())) {
             throw new InvalidExpenseDateRangeException();
@@ -73,9 +75,11 @@ public class ExpenseServiceImpl implements ExpenseService {
 
         Specification<ExpenseEntity> specification = ExpenseSpecifications.withFilter(filterDTO, username);
 
-        List<ExpenseEntity> expenses = expenseRepository.findAll(specification);
+        Page<ExpenseEntity> page = expenseRepository.findAll(specification, pageable);
 
-        return ExpenseResponseDTO.from(expenses);
+        Page<ExpenseResponseDTO> responseDTO = page.map(ExpenseResponseDTO::from);
+
+        return PageResponseDTO.from(responseDTO);
     }
 
     @Override
