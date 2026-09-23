@@ -196,6 +196,51 @@ class ExpenseControllerIntegrationTest {
         assertThat(expenseRepository.count()).isEqualTo(initialCount);
     }
 
+    @Test
+    void shouldApplyPageableDefaultsWhenPaginationParametersAreOmitted() throws Exception {
+        saveExpense(user, "Newer expense", ExpenseCategory.FOOD, ExpenseStatus.PENDING,
+                LocalDate.of(2026, 9, 22));
+        saveExpense(user, "Dinner");
+        saveExpense(user, "Older expense", ExpenseCategory.FOOD, ExpenseStatus.PENDING,
+                LocalDate.of(2026, 9, 20));
+        flushAndClear();
+
+        mockMvc.perform(get("/expenses")
+                        .header(HttpHeaders.AUTHORIZATION, authorization))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].name",
+                        contains("Newer expense", "Dinner", "Lunch", "Older expense")))
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(20))
+                .andExpect(jsonPath("$.totalElements").value(4))
+                .andExpect(jsonPath("$.totalPages").value(1))
+                .andExpect(jsonPath("$.first").value(true))
+                .andExpect(jsonPath("$.last").value(true));
+    }
+
+    @Test
+    void shouldLimitRequestedPageSizeToConfiguredMaximum() throws Exception {
+        // Together with ownExpense, this creates 101 expenses for the authenticated user.
+        for (int index = 0; index < 100; index++) {
+            saveExpense(user, "Expense " + index);
+        }
+        flushAndClear();
+
+        mockMvc.perform(get("/expenses")
+                        .header(HttpHeaders.AUTHORIZATION, authorization)
+                        .param("page", "0")
+                        .param("size", "101")
+                        .param("sort", "id,asc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(100))
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(100))
+                .andExpect(jsonPath("$.totalElements").value(101))
+                .andExpect(jsonPath("$.totalPages").value(2))
+                .andExpect(jsonPath("$.first").value(true))
+                .andExpect(jsonPath("$.last").value(false));
+    }
+
     @ParameterizedTest
     @MethodSource("paginationRequests")
     void shouldPaginateOnlyAuthenticatedUsersExpenses(int page, int size, List<String> expectedNames,
