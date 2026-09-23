@@ -1,9 +1,6 @@
 package br.com.guilherme.financemanager.dto.summary;
 
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -19,4 +16,14 @@ public class MonthlySummaryResponseDTO {
     private BigDecimal paidAmount;
     private BigDecimal pendingAmount;
     private List<CategorySummaryDTO> byCategory;
+
+    public static MonthlySummaryResponseDTO from(List<CategorySummaryDTO> categorySummaryDTO) {
+        return MonthlySummaryResponseDTO.builder()
+                .year()
+                .month()
+                .totalAmount()
+                .paidAmount()
+                .byCategory()
+                .build();
+    }
 }
