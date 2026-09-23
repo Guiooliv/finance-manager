@@ -13,6 +13,10 @@ import br.com.guilherme.financemanager.repository.UserRepository;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -26,8 +30,11 @@ import tools.jackson.databind.json.JsonMapper;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -189,6 +196,63 @@ class ExpenseControllerIntegrationTest {
         assertThat(expenseRepository.count()).isEqualTo(initialCount);
     }
 
+    @ParameterizedTest
+    @MethodSource("paginationRequests")
+    void shouldPaginateOnlyAuthenticatedUsersExpenses(int page, int size, List<String> expectedNames,
+                                                     int totalPages, boolean first, boolean last) throws Exception {
+        // Interleave owners so that filtering after pagination would produce incorrect pages.
+        saveExpense(user, "Dinner");
+        saveExpense(anotherUsersExpense.getUser(), "Another private expense");
+        saveExpense(user, "Snack");
+        flushAndClear();
+
+        mockMvc.perform(get("/expenses")
+                        .header(HttpHeaders.AUTHORIZATION, authorization)
+                        .param("page", Integer.toString(page))
+                        .param("size", Integer.toString(size))
+                        .param("sort", "id,asc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].name", contains(expectedNames.toArray(String[]::new))))
+                .andExpect(jsonPath("$.page").value(page))
+                .andExpect(jsonPath("$.size").value(size))
+                .andExpect(jsonPath("$.totalElements").value(3))
+                .andExpect(jsonPath("$.totalPages").value(totalPages))
+                .andExpect(jsonPath("$.first").value(first))
+                .andExpect(jsonPath("$.last").value(last));
+    }
+
+    private static Stream<Arguments> paginationRequests() {
+        return Stream.of(
+                Arguments.of(0, 1, List.of("Lunch"), 3, true, false),
+                Arguments.of(1, 1, List.of("Dinner"), 3, false, false),
+                Arguments.of(0, 2, List.of("Lunch", "Dinner"), 2, true, false),
+                Arguments.of(1, 2, List.of("Snack"), 2, false, true)
+        );
+    }
+
+    @ParameterizedTest
+    @CsvSource({"0, Netflix, true, false", "1, Medicine, false, true"})
+    void shouldApplyFilterBeforePagination(int page, String expectedName, boolean first, boolean last) throws Exception {
+        saveExpensesForFiltering();
+        flushAndClear();
+
+        mockMvc.perform(get("/expenses")
+                        .header(HttpHeaders.AUTHORIZATION, authorization)
+                        .param("statuses", "PAID")
+                        .param("page", Integer.toString(page))
+                        .param("size", "1")
+                        .param("sort", "id,asc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].name", contains(expectedName)))
+                .andExpect(jsonPath("$.content[*].status", contains("PAID")))
+                .andExpect(jsonPath("$.page").value(page))
+                .andExpect(jsonPath("$.size").value(1))
+                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.totalPages").value(2))
+                .andExpect(jsonPath("$.first").value(first))
+                .andExpect(jsonPath("$.last").value(last));
+    }
+
     @Test
     void shouldFindAllByCategory() throws Exception {
         saveExpensesForFiltering();
@@ -198,7 +262,7 @@ class ExpenseControllerIntegrationTest {
                         .header(HttpHeaders.AUTHORIZATION, authorization)
                         .param("categories", "FOOD"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].name", containsInAnyOrder("Lunch")));
+                .andExpect(jsonPath("$.content[*].name", containsInAnyOrder("Lunch")));
     }
 
     @Test
@@ -210,7 +274,7 @@ class ExpenseControllerIntegrationTest {
                         .header(HttpHeaders.AUTHORIZATION, authorization)
                         .param("categories", "FOOD", "HEALTH"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].name", containsInAnyOrder("Lunch", "Medicine")));
+                .andExpect(jsonPath("$.content[*].name", containsInAnyOrder("Lunch", "Medicine")));
     }
 
     @Test
@@ -222,7 +286,7 @@ class ExpenseControllerIntegrationTest {
                         .header(HttpHeaders.AUTHORIZATION, authorization)
                         .param("statuses", "PAID"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].name", containsInAnyOrder("Netflix", "Medicine")));
+                .andExpect(jsonPath("$.content[*].name", containsInAnyOrder("Netflix", "Medicine")));
     }
 
     @Test
@@ -248,7 +312,7 @@ class ExpenseControllerIntegrationTest {
                         .param("dateFrom", "2026-09-01")
                         .param("dateTo", "2026-09-30"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].name", containsInAnyOrder("Lunch","Netflix","First day", "Last day")));
+                .andExpect(jsonPath("$.content[*].name", containsInAnyOrder("Lunch","Netflix","First day", "Last day")));
     }
 
     @Test
@@ -283,7 +347,7 @@ class ExpenseControllerIntegrationTest {
                         .param("categories", "FOOD")
                         .param("statuses", "PENDING"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].name", containsInAnyOrder("Lunch")));
+                .andExpect(jsonPath("$.content[*].name", containsInAnyOrder("Lunch")));
 
     }
 
@@ -301,7 +365,7 @@ class ExpenseControllerIntegrationTest {
                         .param("categories", "FOOD")
                         .param("statuses", "PENDING"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].name", containsInAnyOrder("Lunch")));
+                .andExpect(jsonPath("$.content[*].name", containsInAnyOrder("Lunch")));
     }
 
     @Test
