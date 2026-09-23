@@ -4,13 +4,13 @@ import br.com.guilherme.financemanager.dto.expense.ExpenseCreateRequestDTO;
 import br.com.guilherme.financemanager.dto.expense.ExpenseResponseDTO;
 import br.com.guilherme.financemanager.dto.expense.ExpenseUpdateRequestDTO;
 import br.com.guilherme.financemanager.dto.filter.ExpenseFilterDTO;
-
-import java.util.List;
+import br.com.guilherme.financemanager.dto.pagination.PageResponseDTO;
+import org.springframework.data.domain.Pageable;
 
 public interface ExpenseService {
     ExpenseResponseDTO createExpense(String username, ExpenseCreateRequestDTO request);
 
-    List<ExpenseResponseDTO> findAll(String username, ExpenseFilterDTO filter);
+    PageResponseDTO<ExpenseResponseDTO> findAll(String username, ExpenseFilterDTO filter, Pageable pageable);
 
     ExpenseResponseDTO findById(Long expenseId, String username);
 

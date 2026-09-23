@@ -4,16 +4,19 @@ import br.com.guilherme.financemanager.dto.expense.ExpenseCreateRequestDTO;
 import br.com.guilherme.financemanager.dto.expense.ExpenseResponseDTO;
 import br.com.guilherme.financemanager.dto.expense.ExpenseUpdateRequestDTO;
 import br.com.guilherme.financemanager.dto.filter.ExpenseFilterDTO;
+import br.com.guilherme.financemanager.dto.pagination.PageResponseDTO;
 import br.com.guilherme.financemanager.service.expense.ExpenseService;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 
 @Validated
 @RestController
@@ -34,8 +37,16 @@ public class ExpenseController {
     }
 
     @GetMapping
-    public ResponseEntity<List<ExpenseResponseDTO>> findAll(Authentication authentication, @ModelAttribute ExpenseFilterDTO filter) {
-        return ResponseEntity.ok(expenseService.findAll(authentication.getName(), filter));
+    public ResponseEntity<PageResponseDTO<ExpenseResponseDTO>> findAll(
+            Authentication authentication,
+            @ModelAttribute ExpenseFilterDTO filter,
+            @PageableDefault(
+                    size = 20,
+                    sort = {"date", "id"},
+                    direction = Sort.Direction.DESC
+            )
+            Pageable pageable) {
+        return ResponseEntity.ok(expenseService.findAll(authentication.getName(), filter, pageable));
     }
 
     @PatchMapping("/{id}")
