@@ -17,6 +17,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -511,6 +512,100 @@ class ExpenseControllerIntegrationTest {
         flushAndClear();
         assertThat(expenseRepository.existsById(anotherUsersExpense.getId())).isTrue();
         assertThat(expenseRepository.existsById(ownExpense.getId())).isTrue();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"2026, 9, 30", "2024, 2, 29", "2026, 12, 31"})
+    void shouldSummarizeOnlyRequestedMonthIncludingFirstAndLastDay(int year, int month, int lastDay) throws Exception {
+        LocalDate firstDate = LocalDate.of(year, month, 1);
+        LocalDate lastDate = LocalDate.of(year, month, lastDay);
+        ownExpense.setDate(firstDate);
+        ownExpense.setAmount(new BigDecimal("10.10"));
+        ownExpense.setStatus(ExpenseStatus.PAID);
+        ExpenseEntity lastDayExpense = saveExpense(user, "Last day", ExpenseCategory.TRANSPORT,
+                ExpenseStatus.PENDING, lastDate);
+        lastDayExpense.setAmount(new BigDecimal("20.20"));
+        saveExpense(user, "Previous month", ExpenseCategory.OTHER, ExpenseStatus.PAID, firstDate.minusDays(1));
+        saveExpense(user, "Next month", ExpenseCategory.OTHER, ExpenseStatus.PENDING, lastDate.plusDays(1));
+        saveExpense(user, "Same month in another year", ExpenseCategory.OTHER, ExpenseStatus.PAID,
+                firstDate.minusYears(1));
+        flushAndClear();
+
+        mockMvc.perform(get("/expenses/summary")
+                        .header(HttpHeaders.AUTHORIZATION, authorization)
+                        .param("year", Integer.toString(year))
+                        .param("month", Integer.toString(month)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.year").value(year))
+                .andExpect(jsonPath("$.month").value(month))
+                .andExpect(jsonPath("$.totalAmount").value(30.3))
+                .andExpect(jsonPath("$.paidAmount").value(10.1))
+                .andExpect(jsonPath("$.pendingAmount").value(20.2))
+                .andExpect(jsonPath("$.byCategory[*].category", contains("TRANSPORT", "FOOD")))
+                .andExpect(jsonPath("$.byCategory[?(@.category == 'FOOD')].totalAmount", contains(10.1)))
+                .andExpect(jsonPath("$.byCategory[?(@.category == 'TRANSPORT')].totalAmount", contains(20.2)));
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, 13})
+    void shouldRejectMonthlySummaryWithInvalidMonth(int month) throws Exception {
+        mockMvc.perform(get("/expenses/summary")
+                        .header(HttpHeaders.AUTHORIZATION, authorization)
+                        .param("year", "2026")
+                        .param("month", Integer.toString(month)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void shouldExcludeAnotherUsersExpensesFromMonthlySummary() throws Exception {
+        anotherUsersExpense.setAmount(new BigDecimal("999.99"));
+        anotherUsersExpense.setCategory(ExpenseCategory.HEALTH);
+        anotherUsersExpense.setStatus(ExpenseStatus.PAID);
+        flushAndClear();
+
+        mockMvc.perform(get("/expenses/summary")
+                        .header(HttpHeaders.AUTHORIZATION, authorization)
+                        .param("year", "2026")
+                        .param("month", "9"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalAmount").value(35.5))
+                .andExpect(jsonPath("$.paidAmount").value(0))
+                .andExpect(jsonPath("$.pendingAmount").value(35.5))
+                .andExpect(jsonPath("$.byCategory[*].category", contains("FOOD")))
+                .andExpect(jsonPath("$.byCategory[0].totalAmount").value(35.5));
+    }
+
+    @Test
+    void shouldRejectMonthlySummaryWithoutAuthentication() throws Exception {
+        mockMvc.perform(get("/expenses/summary")
+                        .param("year", "2026")
+                        .param("month", "9"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void shouldReturnEmptyMonthlySummaryForValidMonthWithoutExpenses() throws Exception {
+        mockMvc.perform(get("/expenses/summary")
+                        .header(HttpHeaders.AUTHORIZATION, authorization)
+                        .param("year", "2026")
+                        .param("month", "8"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.year").value(2026))
+                .andExpect(jsonPath("$.month").value(8))
+                .andExpect(jsonPath("$.totalAmount").value(0))
+                .andExpect(jsonPath("$.paidAmount").value(0))
+                .andExpect(jsonPath("$.pendingAmount").value(0))
+                .andExpect(jsonPath("$.byCategory").isArray())
+                .andExpect(jsonPath("$.byCategory").isEmpty());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"year, 2026", "month, 9"})
+    void shouldRejectMonthlySummaryWhenRequiredParameterIsMissing(String providedParameter, String value) throws Exception {
+        mockMvc.perform(get("/expenses/summary")
+                        .header(HttpHeaders.AUTHORIZATION, authorization)
+                        .param(providedParameter, value))
+                .andExpect(status().isBadRequest());
     }
 
     private UserEntity saveUser(String username, String passwordHash) {
