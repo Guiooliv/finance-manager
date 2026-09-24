@@ -16,14 +16,4 @@ public class MonthlySummaryResponseDTO {
     private BigDecimal paidAmount;
     private BigDecimal pendingAmount;
     private List<CategorySummaryDTO> byCategory;
-
-    public static MonthlySummaryResponseDTO from(List<CategorySummaryDTO> categorySummaryDTO) {
-        return MonthlySummaryResponseDTO.builder()
-                .year()
-                .month()
-                .totalAmount()
-                .paidAmount()
-                .byCategory()
-                .build();
-    }
 }

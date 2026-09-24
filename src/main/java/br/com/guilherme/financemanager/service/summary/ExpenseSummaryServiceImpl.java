@@ -55,7 +55,12 @@ public class ExpenseSummaryServiceImpl implements ExpenseSummaryService {
 
         Map<ExpenseCategory, BigDecimal> totalByCategory = expenses.stream()
                 .collect(Collectors.groupingBy(
-                        ExpenseEntity::getCategory, Collectors.reducing(BigDecimal.ZERO, ExpenseEntity::getAmount, BigDecimal::add)
+                        ExpenseEntity::getCategory,
+                        Collectors.reducing(
+                                BigDecimal.ZERO,
+                                ExpenseEntity::getAmount,
+                                BigDecimal::add
+                        )
                 ));
 
         List<CategorySummaryDTO> summary = totalByCategory.entrySet().stream()
@@ -65,6 +70,13 @@ public class ExpenseSummaryServiceImpl implements ExpenseSummaryService {
                         .build())
                 .toList();
 
-        return MonthlySummaryResponseDTO.from(summary);
+        return MonthlySummaryResponseDTO.builder()
+                .year(year)
+                .month(month)
+                .totalAmount(totalAmount)
+                .paidAmount(paidAmount)
+                .pendingAmount(pendingAmount)
+                .byCategory(summary)
+                .build();
     }
 }
