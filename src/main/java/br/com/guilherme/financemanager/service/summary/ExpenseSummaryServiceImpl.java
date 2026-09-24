@@ -30,7 +30,7 @@ public class ExpenseSummaryServiceImpl implements ExpenseSummaryService {
 
     @Override
     public MonthlySummaryResponseDTO getMonthlySummary(String username, int year, int month) {
-        log.info("Gerando resumo mensal - username={}, year={}, month={}", username, year, month);
+        log.debug("Gerando resumo mensal - username={}, year={}, month={}", username, year, month);
 
         YearMonth yearMonth = YearMonth.of(year, month);
 
@@ -46,11 +46,8 @@ public class ExpenseSummaryServiceImpl implements ExpenseSummaryService {
 
         List<ExpenseEntity> expenses = expenseRepository.findAll(specification);
 
-        if (expenses.isEmpty()) {
-            log.warn("Nenhuma despesa encontrada para username={} no período {} a {}", username, dateFrom, dateTo);
-        } else {
-            log.debug("{} despesas encontradas para username={} no período {} a {}", expenses.size(), username, dateFrom, dateTo);
-        }
+        log.debug("{} despesas encontradas para username={} no período {} a {}", expenses.size(), username, dateFrom, dateTo);
+
 
         BigDecimal totalAmount = expenses.stream().map(ExpenseEntity::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
 
@@ -80,7 +77,7 @@ public class ExpenseSummaryServiceImpl implements ExpenseSummaryService {
                 .sorted(Comparator.comparing(CategorySummaryDTO::getTotalAmount).reversed())
                 .toList();
 
-        log.info("Resumo mensal gerado - username={}, year={}, month={}, total={}, pago={}, pendente={}",
+        log.debug("Resumo mensal gerado - username={}, year={}, month={}, total={}, pago={}, pendente={}",
                 username, year, month, totalAmount, paidAmount, pendingAmount);
 
         return MonthlySummaryResponseDTO.builder()
