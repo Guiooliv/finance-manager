@@ -541,7 +541,7 @@ class ExpenseControllerIntegrationTest {
                 .andExpect(jsonPath("$.totalAmount").value(30.3))
                 .andExpect(jsonPath("$.paidAmount").value(10.1))
                 .andExpect(jsonPath("$.pendingAmount").value(20.2))
-                .andExpect(jsonPath("$.byCategory[*].category", containsInAnyOrder("FOOD", "TRANSPORT")))
+                .andExpect(jsonPath("$.byCategory[*].category", contains("TRANSPORT", "FOOD")))
                 .andExpect(jsonPath("$.byCategory[?(@.category == 'FOOD')].totalAmount", contains(10.1)))
                 .andExpect(jsonPath("$.byCategory[?(@.category == 'TRANSPORT')].totalAmount", contains(20.2)));
     }

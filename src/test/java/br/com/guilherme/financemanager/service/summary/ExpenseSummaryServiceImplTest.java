@@ -51,11 +51,10 @@ class ExpenseSummaryServiceImplTest {
         assertThat(result.getPendingAmount()).isEqualByComparingTo("27.55");
         assertThat(result.getByCategory()).usingRecursiveComparison()
                 .withComparatorForType(BigDecimal::compareTo, BigDecimal.class)
-                .ignoringCollectionOrder()
                 .isEqualTo(List.of(
                         new CategorySummaryDTO(ExpenseCategory.FOOD, new BigDecimal("30.30")),
-                        new CategorySummaryDTO(ExpenseCategory.TRANSPORT, new BigDecimal("12.60")),
-                        new CategorySummaryDTO(ExpenseCategory.HEALTH, new BigDecimal("15.05"))
+                        new CategorySummaryDTO(ExpenseCategory.HEALTH, new BigDecimal("15.05")),
+                        new CategorySummaryDTO(ExpenseCategory.TRANSPORT, new BigDecimal("12.60"))
                 ));
     }
 
