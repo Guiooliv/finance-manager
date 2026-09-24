@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -29,6 +30,8 @@ public class ExpenseSummaryServiceImpl implements ExpenseSummaryService {
 
     @Override
     public MonthlySummaryResponseDTO getMonthlySummary(String username, int year, int month) {
+        log.info("Gerando resumo mensal - username={}, year={}, month={}", username, year, month);
+
         YearMonth yearMonth = YearMonth.of(year, month);
 
         LocalDate dateFrom = yearMonth.atDay(1);
@@ -42,6 +45,12 @@ public class ExpenseSummaryServiceImpl implements ExpenseSummaryService {
         Specification<ExpenseEntity> specification = ExpenseSpecifications.withFilter(filter, username);
 
         List<ExpenseEntity> expenses = expenseRepository.findAll(specification);
+
+        if (expenses.isEmpty()) {
+            log.warn("Nenhuma despesa encontrada para username={} no período {} a {}", username, dateFrom, dateTo);
+        } else {
+            log.debug("{} despesas encontradas para username={} no período {} a {}", expenses.size(), username, dateFrom, dateTo);
+        }
 
         BigDecimal totalAmount = expenses.stream().map(ExpenseEntity::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
 
@@ -63,12 +72,16 @@ public class ExpenseSummaryServiceImpl implements ExpenseSummaryService {
                         )
                 ));
 
-        List<CategorySummaryDTO> summary = totalByCategory.entrySet().stream()
+        List<CategorySummaryDTO> categorySummaries = totalByCategory.entrySet().stream()
                 .map(entry -> CategorySummaryDTO.builder()
                         .category(entry.getKey())
                         .totalAmount(entry.getValue())
                         .build())
+                .sorted(Comparator.comparing(CategorySummaryDTO::getTotalAmount).reversed())
                 .toList();
+
+        log.info("Resumo mensal gerado - username={}, year={}, month={}, total={}, pago={}, pendente={}",
+                username, year, month, totalAmount, paidAmount, pendingAmount);
 
         return MonthlySummaryResponseDTO.builder()
                 .year(year)
@@ -76,7 +89,7 @@ public class ExpenseSummaryServiceImpl implements ExpenseSummaryService {
                 .totalAmount(totalAmount)
                 .paidAmount(paidAmount)
                 .pendingAmount(pendingAmount)
-                .byCategory(summary)
+                .byCategory(categorySummaries)
                 .build();
     }
 }
