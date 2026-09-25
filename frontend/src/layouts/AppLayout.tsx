@@ -1,8 +1,10 @@
-import { AppShell, Avatar, Group, NavLink, px, ScrollArea, Text } from "@mantine/core"
+import { AppShell, Avatar, Group, NavLink, ScrollArea, Text } from "@mantine/core"
 import { IconLayoutDashboard, IconReceipt, } from '@tabler/icons-react'
 import classes from './AppLayout.module.css'
+import { Link, Outlet, useLocation } from 'react-router-dom'
 
 function AppLayout() {
+	const location = useLocation()
 	return (
 		<AppShell navbar={{ width: 250, breakpoint: 'sm', }} padding="md">
 
@@ -15,10 +17,22 @@ function AppLayout() {
 				</AppShell.Section>
 
 				<AppShell.Section grow component={ScrollArea} className={classes.navigation}>
-					<NavLink label="Dashboard" leftSection={<IconLayoutDashboard size={18} />}
-						className={classes.navLink} />
-					<NavLink label="Despesas" leftSection={<IconReceipt size={18} />}
-						className={classes.navLink} />
+					<NavLink
+						component={Link}
+						to="/dashboard"
+						label="Dashboard"
+						leftSection={<IconLayoutDashboard size={18} />}
+						className={classes.navLink}
+						active={location.pathname === '/dashboard'}
+					/>
+					<NavLink
+						component={Link}
+						to="/expenses"
+						label="Despesas"
+						leftSection={<IconReceipt size={18} />}
+						className={classes.navLink}
+						active={location.pathname === '/expenses'}
+					/>
 				</AppShell.Section>
 
 				<AppShell.Section className={classes.user}>
@@ -42,7 +56,7 @@ function AppLayout() {
 			</AppShell.Navbar>
 
 			<AppShell.Main>
-				<Text>Conteúdo da aplicação</Text>
+				<Outlet />
 			</AppShell.Main>
 		</AppShell>
 	)
