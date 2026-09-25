@@ -1,0 +1,29 @@
+.navbar {
+  background-color: #242424;
+  color: white;
+  border-right: 1px solid #3a3a3a;
+}
+
+.header {
+  padding: 16px;
+  border-bottom: 1px solid #3a3a3a;
+}
+
+.navigation {
+  padding: 16px 10px;
+}
+
+.navLink {
+  color: #f1f1f1;
+  border-radius: 4px;
+  margin-bottom: 4px;
+}
+
+.navLink:hover {
+  background-color: #303030;
+}
+
+.user {
+	padding: 16px;
+  	border-top: 1px solid #3a3a3a;
+}
