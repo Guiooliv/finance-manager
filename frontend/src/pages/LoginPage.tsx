@@ -3,7 +3,7 @@ import classes from './LoginPage.module.css'
 
 function LoginPage() {
 	return (
-		<Container size={520} className={classes.container}>
+		<Container size={500} className={classes.container}>
 			<h1 className={classes.title}>Welcome back!</h1>
 			<Paper className={classes.paper}>
 				<TextInput label="Username" placeholder="User" required className={classes.inputs} />

@@ -9,7 +9,6 @@ function App() {
   return (
     <Routes>
       <Route path='/login' element={<LoginPage />} />
-
       <Route element={<AppLayout />}>
         <Route index element={<Navigate to="/login" replace />} />
         <Route path="/dashboard" element={<DashboardPage />} />

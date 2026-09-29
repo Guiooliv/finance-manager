@@ -10,10 +10,7 @@ import App from './App.tsx'
 
 createRoot(document.getElementById('root')!).render(
     <StrictMode>
-        <MantineProvider
-            forceColorScheme="dark"
-            theme={{ primaryColor: 'violet' }}
-        >
+        <MantineProvider forceColorScheme="dark" theme={{ primaryColor: 'violet' }}>
             <BrowserRouter>
                 <App />
             </BrowserRouter>
