@@ -1,24 +1,14 @@
-import { Anchor, Button, Paper, PasswordInput, TextInput, Container, Group } from '@mantine/core'
+import { Button, Paper, PasswordInput, TextInput, Container } from '@mantine/core'
 import classes from './LoginPage.module.css'
 
 function LoginPage() {
 	return (
-		<Container size={420} my={40}>
-			<h1 className={classes.title}>
-				Welcome back!
-			</h1>
-
-			<Paper withBorder shadow="sm" p={22} mt={30} radius="md">
-				<TextInput label="Username" placeholder="user" required radius="md" />
-				<PasswordInput label="Password" placeholder="Your password" required mt="md" radius="md" />
-				<Button fullWidth mt="xl" radius="md">
-					Sign in
-				</Button>
-				<Group justify="space-between" mt="lg">
-					<Anchor className={classes.anchor}>
-						Forgot password?
-					</Anchor>
-				</Group>
+		<Container size={520} className={classes.container}>
+			<h1 className={classes.title}>Welcome back!</h1>
+			<Paper className={classes.paper}>
+				<TextInput label="Username" placeholder="User" required className={classes.inputs} />
+				<PasswordInput label="Password" placeholder="Password" required className={classes.inputs} />
+				<Button className={classes.button}>Sign in</Button>
 			</Paper>
 		</Container>
 	);

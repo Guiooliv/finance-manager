@@ -4,3 +4,16 @@
   	font-style: normal;
 	font-variant-numeric: tabular-nums;
 }
+
+
+:root {
+  --fm-primary: #7C3AED;
+  --fm-secundary: #AB55F7;
+  --fm-background: #121318;
+  --fm-surface: #262626;
+  --fm-text: #F5F5F5;
+  --fm-error: #EF4444;
+  --fm-border: #4B5563;
+  --fm-success: #22C55E;
+  --fm-alert: #F59E0B;
+}
