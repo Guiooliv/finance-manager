@@ -13,16 +13,11 @@
   background-color: var(--fm-primary);
   width: 100%;
   margin-top: 20px;
-  border-radius: "md";
+  border-radius: 6px;
 }
 
 .button:hover {
   background-color: var(--fm-secundary)
-}
-
-body {
-  background-color: var(--fm-background);
-  color: var(--fm-text);
 }
 
 .inputs {
@@ -30,8 +25,8 @@ body {
   margin-top: 10px;
 }
 
-.input:focus,
-.input:focus-within {
+.inputs:focus,
+.inputs:focus-within {
   border-color: var(--fm-primary);
   outline: none;
   box-shadow: none;

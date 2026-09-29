@@ -1,10 +1,14 @@
 * {
 	font-family: "inter", monospace;
-  	font-weight: 400;
-  	font-style: normal;
+  font-weight: 400;
+  font-style: normal;
 	font-variant-numeric: tabular-nums;
 }
 
+body {
+  background-color: var(--fm-background);
+  color: var(--fm-text);
+}
 
 :root {
   --fm-primary: #7C3AED;
