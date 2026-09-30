@@ -1,0 +1,23 @@
+* {
+	font-family: "inter", monospace;
+  font-weight: 400;
+  font-style: normal;
+	font-variant-numeric: tabular-nums;
+}
+
+body {
+  background-color: var(--fm-background);
+  color: var(--fm-text);
+}
+
+:root {
+  --fm-primary: #7C3AED;
+  --fm-secondary: #AB55F7;
+  --fm-background: #121318;
+  --fm-surface: #262626;
+  --fm-text: #F5F5F5;
+  --fm-error: #EF4444;
+  --fm-border: #4B5563;
+  --fm-success: #22C55E;
+  --fm-alert: #F59E0B;
+}

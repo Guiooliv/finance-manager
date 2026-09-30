@@ -14,7 +14,7 @@
 }
 
 .navLink {
-  color: #f1f1f1;
+  color: var(--fm-text);
   border-radius: 4px;
   margin-bottom: 4px;
 }
@@ -24,15 +24,11 @@
 }
 
 .navLink[data-active] {
-  background-color: #303030;
-  color: white;
-}
-
-.navLink[data-active]:hover {
-  background-color: #353535;
+  background-color: var(--fm-primary);
+  color: var(--fm-text);
 }
 
 .user {
 	padding: 16px;
-  	border-top: 1px solid #3a3a3a;
+  border-top: 1px solid #3a3a3a;
 }
