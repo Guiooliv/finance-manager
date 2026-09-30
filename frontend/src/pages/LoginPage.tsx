@@ -1,6 +1,8 @@
 import { Button, Paper, PasswordInput, TextInput, Container, Text } from '@mantine/core'
-import { useState } from "react";
-import { login } from '../api/auth.ts'
+import { useState, type FormEvent } from 'react';
+import { useAuth } from '../auth/AuthContext'
+import { useNavigate } from 'react-router-dom'
+
 import classes from './LoginPage.module.css'
 
 function LoginPage() {
@@ -9,7 +11,11 @@ function LoginPage() {
 	const [error, setError] = useState('');
 	const [loading, setLoading] = useState(false);
 
-	async function handleLogin() {
+	const { signIn } = useAuth();
+	const navigate = useNavigate();
+
+	async function handleLogin(event: FormEvent<HTMLFormElement>) {
+		event.preventDefault();
 		setError('');
 
 		if (!username.trim() || !password.trim()) {
@@ -20,8 +26,9 @@ function LoginPage() {
 		setLoading(true);
 
 		try {
-			const token = await login(username, password);
-			console.log('Login realizado:', Boolean(token));
+			await signIn(username, password);
+
+			navigate('/dashboard', { replace: true });
 
 		} catch (err) {
 			if (err instanceof Error) {
@@ -47,7 +54,7 @@ function LoginPage() {
 		<Container size={500} className={classes.container}>
 			<h1 className={classes.title}>Welcome back!</h1>
 
-			<Paper className={classes.paper}>
+			<Paper component="form" onSubmit={handleLogin} className={classes.paper}>
 				<TextInput label="Username" placeholder="User" required className={classes.inputs}
 					value={username} onChange={(e) => setUsername(e.target.value)} />
 
@@ -56,7 +63,7 @@ function LoginPage() {
 
 				{error && <Text c="red" size="10px" mt="sm">{error}</Text>}
 
-				<Button type="button" loading={loading} className={classes.button} onClick={handleLogin}>Sign in</Button>
+				<Button type="submit" loading={loading} className={classes.button}>Sign in</Button>
 			</Paper>
 		</Container>
 	);

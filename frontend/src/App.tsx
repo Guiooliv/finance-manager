@@ -8,9 +8,9 @@ import LoginPage from './pages/LoginPage'
 function App() {
   return (
     <Routes>
-      <Route path='/login' element={<LoginPage />} />
+      <Route path="/login" element={<LoginPage />} />
       <Route element={<AppLayout />}>
-        <Route index element={<Navigate to="/login" replace />} />
+        <Route index element={<Navigate to="/dashboard" replace />} />
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/expenses" element={<ExpensesPage />} />
       </Route>

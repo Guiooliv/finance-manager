@@ -1,10 +1,16 @@
 interface LoginRequest {
-	username: string;
-	password: string;
+  username: string;
+  password: string;
 }
 
 interface LoginResponse {
-	token: string;
+  token: string;
+}
+
+export interface User {
+  id: number
+  name: string
+  email: string
 }
 
 export async function login(username: string, password: string): Promise<string> {
@@ -20,16 +26,33 @@ export async function login(username: string, password: string): Promise<string>
 
   if (response.status === 401) {
     throw new Error('INVALID_CREDENTIALS');
-}
+  }
 
-if (response.status === 400) {
+  if (response.status === 400) {
     throw new Error('INVALID_INPUT');
-}
+  }
 
-if (!response.ok) {
+  if (!response.ok) {
     throw new Error('SERVER_ERROR');
-}
+  }
 
   const data: LoginResponse = await response.json();
   return data.token;
+}
+
+export async function getCurrentUser(token: string): Promise<User> {
+  const response = await fetch("http://localhost:8080/users/me", {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error("INVALID_SESSION");
+  }
+
+  const data: User = await response.json();
+
+  return data;
 }
