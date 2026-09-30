@@ -1,3 +1,6 @@
+const API_URL = import.meta.env.VITE_API_URL;
+
+
 interface LoginRequest {
   username: string;
   password: string;
@@ -16,7 +19,7 @@ export interface User {
 export async function login(username: string, password: string): Promise<string> {
   const payload: LoginRequest = { username, password };
 
-  const response = await fetch("http://localhost:8080/auth/login", {
+  const response = await fetch(`${API_URL}/auth/login`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -41,7 +44,7 @@ export async function login(username: string, password: string): Promise<string>
 }
 
 export async function getCurrentUser(token: string): Promise<User> {
-  const response = await fetch("http://localhost:8080/users/me", {
+  const response = await fetch(`${API_URL}/users/me`, {
     method: "GET",
     headers: {
       Authorization: `Bearer ${token}`,

@@ -1,5 +1,5 @@
 import { Button, Paper, PasswordInput, TextInput, Container, Text } from '@mantine/core'
-import { useState, type FormEvent } from 'react';
+import { useState, type SubmitEvent } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import { useNavigate } from 'react-router-dom'
 
@@ -14,7 +14,7 @@ function LoginPage() {
 	const { signIn } = useAuth();
 	const navigate = useNavigate();
 
-	async function handleLogin(event: FormEvent<HTMLFormElement>) {
+	async function handleLogin(event: SubmitEvent<HTMLFormElement>) {
 		event.preventDefault();
 		setError('');
 
