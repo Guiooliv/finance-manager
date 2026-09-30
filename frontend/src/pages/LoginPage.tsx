@@ -1,7 +1,7 @@
 import { Button, Paper, PasswordInput, TextInput, Container, Text } from '@mantine/core'
 import { useState, type SubmitEvent } from 'react'
 import { useAuth } from '../auth/AuthContext'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, Navigate } from 'react-router-dom'
 
 import classes from './LoginPage.module.css'
 
@@ -9,10 +9,18 @@ function LoginPage() {
 	const [username, setUsername] = useState('');
 	const [password, setPassword] = useState('');
 	const [error, setError] = useState('');
-	const [loading, setLoading] = useState(false);
+	const [isSubmitting, setIsSubmitting] = useState(false);
 
-	const { signIn } = useAuth();
+	const { signIn, isAuthenticated, loading } = useAuth();
 	const navigate = useNavigate();
+
+	if (loading) {
+		return null;
+	}
+
+	if (isAuthenticated) {
+		return <Navigate to="/dashboard" replace />;
+	}
 
 	async function handleLogin(event: SubmitEvent<HTMLFormElement>) {
 		event.preventDefault();
@@ -23,7 +31,7 @@ function LoginPage() {
 			return;
 		}
 
-		setLoading(true);
+		setIsSubmitting(true);
 
 		try {
 			await signIn(username, password);
@@ -46,7 +54,7 @@ function LoginPage() {
 				setError('Não foi possível realizar o login.');
 			}
 		} finally {
-			setLoading(false);
+			setIsSubmitting(false);
 		}
 	}
 
@@ -63,7 +71,7 @@ function LoginPage() {
 
 				{error && <Text c="red" size="10px" mt="sm">{error}</Text>}
 
-				<Button type="submit" loading={loading} className={classes.button}>Sign in</Button>
+				<Button type="submit" loading={isSubmitting} className={classes.button}>Sign in</Button>
 			</Paper>
 		</Container>
 	);
