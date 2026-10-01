@@ -1,18 +1,17 @@
 import { useEffect, useState, type ReactNode } from 'react'
-
 import { getCurrentUser, login, type User } from '../api/auth'
 import { AuthContext } from './AuthContext'
 
 interface AuthProviderProps {
-	children: ReactNode;
+	children: ReactNode
 }
 
 function AuthProvider({ children }: AuthProviderProps) {
-	const [token, setToken] = useState<string | null>(null);
-	const [user, setUser] = useState<User | null>(null);
-	const [loading, setLoading] = useState(true);
+	const [token, setToken] = useState<string | null>(null)
+	const [user, setUser] = useState<User | null>(null)
+	const [loading, setLoading] = useState(true)
 
-	const isAuthenticated = token !== null && user !== null;
+	const isAuthenticated = token !== null && user !== null
 
 	useEffect(() => {
 		async function restoreSession() {
@@ -35,27 +34,25 @@ function AuthProvider({ children }: AuthProviderProps) {
 			}
 		}
 
-
 		restoreSession();
 	}, []);
 
 	async function signIn(username: string, password: string) {
-		const receivedToken = await login(username, password);
+		const receivedToken = await login(username, password)
 
-		const currentUser = await getCurrentUser(receivedToken);
+		const currentUser = await getCurrentUser(receivedToken)
 
-		sessionStorage.setItem('finance-manager-token', receivedToken);
+		sessionStorage.setItem('finance-manager-token', receivedToken)
 
-		setToken(receivedToken);
-		setUser(currentUser);
-
+		setToken(receivedToken)
+		setUser(currentUser)
 	}
 
 	function logout() {
 		sessionStorage.removeItem('finance-manager-token');
 
-		setToken(null);
-		setUser(null);
+		setToken(null)
+		setUser(null)
 	}
 
 	return (
@@ -66,7 +63,7 @@ function AuthProvider({ children }: AuthProviderProps) {
 				loading,
 				isAuthenticated,
 				signIn,
-				logout,
+				logout
 			}}
 		>
 			{children}
@@ -74,4 +71,4 @@ function AuthProvider({ children }: AuthProviderProps) {
 	);
 }
 
-export default AuthProvider;
+export default AuthProvider
