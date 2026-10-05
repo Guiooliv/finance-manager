@@ -1,45 +1,54 @@
-import { Group, Paper, Stack, Title, Button, Table, Text, Badge, Center, Loader, Alert } from '@mantine/core'
+import { Group, Paper, Stack, Title, Button, Table, Text, Badge, Center, Loader, Alert, SimpleGrid } from '@mantine/core'
+import { DateInput } from '@mantine/dates'
 import { IconPlus } from '@tabler/icons-react'
 import { useEffect, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import { expenseApi } from '../api/expenses'
-import type { Expense } from '../types/expense'
+import { ExpenseCategory, ExpenseStatus, type Expense, type ExpenseFilters } from '../types/expense'
 import type { PageResponse } from '../types/pagination'
+import { MultiFilter } from '../components/MultiFilter'
 
 import { categoryLabels, statusLabels, formatCurrency, formatDate, statusColors } from '../constants/expenseFormatters'
 
+const categoryOptions = Object.values(ExpenseCategory).map((category) => ({
+	value: category,
+	label: categoryLabels[category]
+}))
+
+const statusOptions = Object.values(ExpenseStatus).map((status) => ({
+	value: status,
+	label: statusLabels[status]
+}))
+
 function ExpensesPage() {
 	const { token } = useAuth()
-
-	const [expensesPage, setExpensesPage] =
-		useState<PageResponse<Expense> | null>(null)
-
+	const [expensesPage, setExpensesPage] = useState<PageResponse<Expense> | null>(null)
 	const [loading, setLoading] = useState(true)
-
 	const [error, setError] = useState<string | null>(null)
-
+	const [filters, setFilters] = useState<ExpenseFilters>({})
+	const [appliedFilters, setAppliedFilters] = useState<ExpenseFilters>({})
 
 	useEffect(() => {
 		if (!token) {
 			return
 		}
 
-		async function loadExpenses() {
+		async function loadExpenses(authToken: string, queryFilters: ExpenseFilters = {}) {
 			setLoading(true)
 			setError(null)
 
 			try {
-				const response = await expenseApi.findAll(token)
-
+				const response = await expenseApi.findAll(authToken, queryFilters)
 				setExpensesPage(response)
-			} catch {
+			} catch (err) {
+				console.error(err)
 				setError('Não foi possível carregar as despesas.')
 			} finally {
 				setLoading(false)
 			}
 		}
-		loadExpenses()
-	}, [token])
+		loadExpenses(token, appliedFilters)
+	}, [token, appliedFilters])
 
 	const rows = expensesPage?.content.map((expense) => (
 		<Table.Tr key={expense.id}>
@@ -55,6 +64,21 @@ function ExpensesPage() {
 		</Table.Tr>
 	))
 
+	const invalidDateRange = Boolean(
+		filters.dateFrom &&
+		filters.dateTo &&
+		filters.dateFrom > filters.dateTo
+	)
+
+	function handleApplyFilters() {
+		setAppliedFilters({ ...filters })
+	}
+
+	function handleClearFilters() {
+		setFilters({})
+		setAppliedFilters({})
+	}
+
 	return (
 		<Stack gap="lg">
 			<Group justify="space-between">
@@ -69,6 +93,67 @@ function ExpensesPage() {
 					Nova despesa
 				</Button>
 			</Group>
+
+			<Paper withBorder p="md">
+				<Stack gap="md">
+					<SimpleGrid cols={{ base: 1, sm: 2, lg: 4 }}>
+						<MultiFilter
+							label="Categorias"
+							placeholder="Todas as categorias"
+							singular="categoria selecionada"
+							plural="categorias selecionadas"
+							options={categoryOptions}
+							value={filters.categories}
+							onChange={(categories) =>
+								setFilters((current) => ({ ...current, categories }))
+							}
+						/>
+
+						<MultiFilter
+							label="Status"
+							placeholder="Todos os status"
+							singular="status selecionado"
+							plural="status selecionados"
+							options={statusOptions}
+							value={filters.statuses}
+							onChange={(statuses) =>
+								setFilters((current) => ({ ...current, statuses }))
+							}
+						/>
+
+						<DateInput
+							label="Data inicial"
+							placeholder="dd/mm/aaaa"
+							value={filters.dateFrom ?? null}
+							valueFormat="DD/MM/YYYY"
+							clearable
+							onChange={(value) =>
+								setFilters((current) => ({ ...current, dateFrom: value ?? undefined }))
+							}
+						/>
+
+						<DateInput
+							label="Data final"
+							placeholder="dd/mm/aaaa"
+							value={filters.dateTo ?? null}
+							valueFormat="DD/MM/YYYY"
+							clearable
+							error={invalidDateRange ? 'A data final deve ser posterior à inicial' : undefined}
+							onChange={(value) =>
+								setFilters((current) => ({ ...current, dateTo: value ?? undefined }))
+							}
+						/>
+					</SimpleGrid>
+					<Group justify="flex-end">
+						<Button variant="default" onClick={handleClearFilters}>
+							Limpar filtros
+						</Button>
+						<Button onClick={handleApplyFilters} disabled={invalidDateRange}>
+							Aplicar filtros
+						</Button>
+					</Group>
+				</Stack>
+			</Paper>
 			<Paper withBorder>
 				{loading ? (
 					<Center py="xl">

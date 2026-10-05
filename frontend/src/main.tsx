@@ -4,6 +4,7 @@ import { MantineProvider } from '@mantine/core'
 import { BrowserRouter } from 'react-router-dom'
 
 import '@mantine/core/styles.css'
+import '@mantine/dates/styles.css'
 import './index.css'
 
 import App from './App.tsx'
