@@ -79,6 +79,14 @@ function ExpensesPage() {
 		setAppliedFilters({})
 	}
 
+	const hasAppliedFilters = Object.values(appliedFilters).some((value) => {
+		if (Array.isArray(value)) {
+			return value.length > 0
+		}
+
+		return value !== undefined && value !== null && value !== ''
+	})
+
 	return (
 		<Stack gap="lg">
 			<Group justify="space-between">
@@ -169,9 +177,10 @@ function ExpensesPage() {
 							<Text fw={500}>
 								Nenhuma despesa encontrada
 							</Text>
-
 							<Text size="sm" c="dimmed">
-								Cadastre sua primeira despesa para começar.
+								{hasAppliedFilters
+									? 'Nenhuma despesa corresponde aos filtros selecionados.'
+									: 'Cadastre sua primeira despesa para começar.'}
 							</Text>
 						</Stack>
 					</Center>
