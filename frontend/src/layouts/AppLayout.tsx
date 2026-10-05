@@ -21,7 +21,10 @@ function AppLayout() {
 			<AppShell.Navbar className={classes.navbar}>
 				<AppShell.Section className={classes.header}>
 					<Text fw={700} size="lg">
-						Finance Manager
+						Finance <span style={{
+							color: "var(--fm-secondary)",
+							fontWeight: "700"
+						}}>Manager</span>
 					</Text>
 				</AppShell.Section>
 				<AppShell.Section grow component={ScrollArea} className={classes.navigation}>
