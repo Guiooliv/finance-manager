@@ -3,7 +3,7 @@ import type { Expense, ExpenseCreateRequest, ExpenseUpdateRequest, ExpenseFilter
 import type { PageResponse } from '../types/pagination'
 
 export const expenseApi = {
-	findAll: (token: string, filters: ExpenseFilters = {}) => {
+	findAll: (token: string, filters: ExpenseFilters = {}, page = 0, size = 10) => {
 		const params = new URLSearchParams()
 
 		Object.entries(filters).forEach(([chave, valor]) => {
@@ -15,11 +15,13 @@ export const expenseApi = {
 				params.set(chave, String(valor))
 			}
 		})
-		const query = params.toString()
+		params.set('page', String(page))
+		params.set('size', String(size))
 
-		const path = query ? `/expenses?${query}` : '/expenses'
-
-		return http.get<PageResponse<Expense>>(path, token)
+		return http.get<PageResponse<Expense>>(
+			`/expenses?${params.toString()}`,
+			token
+		)
 	},
 	create: (data: ExpenseCreateRequest, token: string) => http.post<Expense>('/expenses', data, token),
 	update: (id: number, data: ExpenseUpdateRequest, token: string) => http.patch<Expense>(`/expenses/${id}`, data, token),

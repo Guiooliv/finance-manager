@@ -1,4 +1,4 @@
-import { Group, Paper, Stack, Title, Button, Table, Text, Badge, Center, Loader, Alert, SimpleGrid } from '@mantine/core'
+import { Group, Paper, Stack, Title, Button, Table, Text, Badge, Center, Loader, Alert, SimpleGrid, Pagination } from '@mantine/core'
 import { DateInput } from '@mantine/dates'
 import { IconPlus } from '@tabler/icons-react'
 import { useEffect, useState } from 'react'
@@ -27,18 +27,19 @@ function ExpensesPage() {
 	const [error, setError] = useState<string | null>(null)
 	const [filters, setFilters] = useState<ExpenseFilters>({})
 	const [appliedFilters, setAppliedFilters] = useState<ExpenseFilters>({})
+	const [currentPage, setCurrentPage] = useState(0)
 
 	useEffect(() => {
 		if (!token) {
 			return
 		}
 
-		async function loadExpenses(authToken: string, queryFilters: ExpenseFilters = {}) {
+		async function loadExpenses(authToken: string, queryFilters: ExpenseFilters = {}, page = 0) {
 			setLoading(true)
 			setError(null)
 
 			try {
-				const response = await expenseApi.findAll(authToken, queryFilters)
+				const response = await expenseApi.findAll(authToken, queryFilters, page)
 				setExpensesPage(response)
 			} catch (err) {
 				console.error(err)
@@ -47,8 +48,8 @@ function ExpensesPage() {
 				setLoading(false)
 			}
 		}
-		loadExpenses(token, appliedFilters)
-	}, [token, appliedFilters])
+		loadExpenses(token, appliedFilters, currentPage)
+	}, [token, appliedFilters, currentPage])
 
 	const rows = expensesPage?.content.map((expense) => (
 		<Table.Tr key={expense.id}>
@@ -71,11 +72,13 @@ function ExpensesPage() {
 	)
 
 	function handleApplyFilters() {
+		setCurrentPage(0)
 		setAppliedFilters({ ...filters })
 	}
 
 	function handleClearFilters() {
 		setFilters({})
+		setCurrentPage(0)
 		setAppliedFilters({})
 	}
 
@@ -186,7 +189,7 @@ function ExpensesPage() {
 					</Center>
 				) : (
 					<Table.ScrollContainer minWidth={700}>
-						<Table highlightOnHover>
+						<Table highlightOnHover verticalSpacing="xs">
 							<Table.Thead>
 								<Table.Tr>
 									<Table.Th>Nome</Table.Th>
@@ -202,6 +205,16 @@ function ExpensesPage() {
 							</Table.Tbody>
 						</Table>
 					</Table.ScrollContainer>
+
+				)}
+				{expensesPage && expensesPage.totalPages > 1 && (
+					<Center pb="md">
+						<Pagination
+							total={expensesPage.totalPages}
+							value={expensesPage.page + 1}
+							onChange={(page) => setCurrentPage(page - 1)}
+						/>
+					</Center>
 				)}
 			</Paper>
 		</Stack>
