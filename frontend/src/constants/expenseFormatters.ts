@@ -31,3 +31,13 @@ export const statusColors: Record<ExpenseStatus, string> = {
 	[ExpenseStatus.PAID]: 'green',
 	[ExpenseStatus.PENDING]: 'red',
 }
+
+export const categoryOptions = Object.values(ExpenseCategory).map((category) => ({
+	value: category,
+	label: categoryLabels[category]
+}))
+
+export const statusOptions = Object.values(ExpenseStatus).map((status) => ({
+	value: status,
+	label: statusLabels[status]
+}))

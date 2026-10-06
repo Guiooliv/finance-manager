@@ -9,6 +9,10 @@ import './index.css'
 
 import App from './App.tsx'
 import AuthProvider from './auth/AuthProvider.tsx'
+import dayjs from 'dayjs'
+import customParseFormat from 'dayjs/plugin/customParseFormat'
+
+dayjs.extend(customParseFormat)
 
 createRoot(document.getElementById('root')!).render(
     <StrictMode>

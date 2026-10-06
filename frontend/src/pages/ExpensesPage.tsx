@@ -4,21 +4,13 @@ import { IconPlus } from '@tabler/icons-react'
 import { useEffect, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import { expenseApi } from '../api/expenses'
-import { ExpenseCategory, ExpenseStatus, type Expense, type ExpenseFilters } from '../types/expense'
+import { type Expense, type ExpenseFilters } from '../types/expense'
 import type { PageResponse } from '../types/pagination'
 import { MultiFilter } from '../components/MultiFilter'
-
+import { categoryOptions, statusOptions } from '../constants/expenseFormatters'
+import { useDisclosure } from '@mantine/hooks';
 import { categoryLabels, statusLabels, formatCurrency, formatDate, statusColors } from '../constants/expenseFormatters'
-
-const categoryOptions = Object.values(ExpenseCategory).map((category) => ({
-	value: category,
-	label: categoryLabels[category]
-}))
-
-const statusOptions = Object.values(ExpenseStatus).map((status) => ({
-	value: status,
-	label: statusLabels[status]
-}))
+import ExpenseFormModal from '../components/ExpenseFormModal';
 
 function ExpensesPage() {
 	const { token } = useAuth()
@@ -28,6 +20,7 @@ function ExpensesPage() {
 	const [filters, setFilters] = useState<ExpenseFilters>({})
 	const [appliedFilters, setAppliedFilters] = useState<ExpenseFilters>({})
 	const [currentPage, setCurrentPage] = useState(0)
+	const [opened, { open, close }] = useDisclosure(false)
 
 	useEffect(() => {
 		if (!token) {
@@ -100,9 +93,12 @@ function ExpensesPage() {
 					</Text>
 				</div>
 
-				<Button leftSection={<IconPlus size={18} />}>
+				<Button leftSection={<IconPlus size={18} />} onClick={open}>
 					Nova despesa
 				</Button>
+				<ExpenseFormModal
+					opened={opened}
+					onClose={close} />
 			</Group>
 			<Paper withBorder p="md">
 				<Stack gap="md">
