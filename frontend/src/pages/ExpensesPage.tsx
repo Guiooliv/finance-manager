@@ -21,6 +21,7 @@ function ExpensesPage() {
 	const [appliedFilters, setAppliedFilters] = useState<ExpenseFilters>({})
 	const [currentPage, setCurrentPage] = useState(0)
 	const [opened, { open, close }] = useDisclosure(false)
+	const [refreshKey, setRefreshKey] = useState(0)
 
 	useEffect(() => {
 		if (!token) {
@@ -42,7 +43,7 @@ function ExpensesPage() {
 			}
 		}
 		loadExpenses(token, appliedFilters, currentPage)
-	}, [token, appliedFilters, currentPage])
+	}, [token, appliedFilters, currentPage, refreshKey])
 
 	const rows = expensesPage?.content.map((expense) => (
 		<Table.Tr key={expense.id}>
@@ -75,6 +76,11 @@ function ExpensesPage() {
 		setAppliedFilters({})
 	}
 
+	function handleExpenseCreated() {
+		setCurrentPage(0)
+		setRefreshKey((current) => current + 1)
+	}
+
 	const hasAppliedFilters = Object.values(appliedFilters).some((value) => {
 		if (Array.isArray(value)) {
 			return value.length > 0
@@ -98,7 +104,9 @@ function ExpensesPage() {
 				</Button>
 				<ExpenseFormModal
 					opened={opened}
-					onClose={close} />
+					onClose={close}
+					onCreated={handleExpenseCreated}
+				/>
 			</Group>
 			<Paper withBorder p="md">
 				<Stack gap="md">

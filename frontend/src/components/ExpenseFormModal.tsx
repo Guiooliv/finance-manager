@@ -1,12 +1,16 @@
-import { Button, Group, Modal, NumberInput, Select, Stack, TextInput } from '@mantine/core'
+import { Button, Group, Modal, NumberInput, Select, Stack, TextInput, Alert } from '@mantine/core'
 import { DateInput } from '@mantine/dates'
 import { useForm } from '@mantine/form'
-import type { ExpenseCategory, ExpenseStatus } from '../types/expense'
+import type { ExpenseCategory, ExpenseStatus, ExpenseCreateRequest } from '../types/expense'
 import { categoryOptions, statusOptions } from '../constants/expenseFormatters'
+import { useState } from 'react'
+import { useAuth } from '../auth/AuthContext'
+import { expenseApi } from '../api/expenses'
 
 interface ExpenseFormModalProps {
 	opened: boolean
 	onClose: () => void
+	onCreated: () => void
 }
 
 type ExpenseFormValues = {
@@ -17,12 +21,16 @@ type ExpenseFormValues = {
 	status: ExpenseStatus | null
 }
 
-
-
 function ExpenseFormModal({
 	opened,
 	onClose,
+	onCreated
 }: ExpenseFormModalProps) {
+
+	const { token } = useAuth()
+
+	const [submitting, setSubmitting] = useState(false)
+	const [submitError, setSubmitError] = useState<string | null>(null)
 
 	const form = useForm<ExpenseFormValues>({
 		initialValues: {
@@ -70,7 +78,44 @@ function ExpenseFormModal({
 
 	function handleClose() {
 		form.reset()
+		setSubmitError(null)
 		onClose()
+	}
+
+	async function handleSubmit(values: ExpenseFormValues) {
+		if (
+			!token ||
+			values.amount === '' ||
+			!values.date ||
+			!values.category ||
+			!values.status
+		) {
+			return
+		}
+
+		const request: ExpenseCreateRequest = {
+			name: values.name.trim(),
+			amount: values.amount,
+			date: values.date,
+			category: values.category,
+			status: values.status
+		}
+
+		setSubmitting(true)
+		setSubmitError(null)
+
+		try {
+			await expenseApi.create(request, token)
+
+			form.reset()
+			onClose()
+			onCreated()
+		} catch (err) {
+			console.error(err)
+			setSubmitError('Não foi possível cadastrar a despesa.')
+		} finally {
+			setSubmitting(false)
+		}
 	}
 
 	return (
@@ -79,9 +124,7 @@ function ExpenseFormModal({
 			onClose={handleClose}
 			title="Nova despesa"
 		>
-			<form onSubmit={form.onSubmit((values) => {
-				console.log(values)
-			})}>
+			<form onSubmit={form.onSubmit(handleSubmit)}>
 				<Stack>
 					<TextInput
 						label="Nome"
@@ -121,10 +164,15 @@ function ExpenseFormModal({
 						{...form.getInputProps('status')}
 					/>
 					<Group justify="flex-end">
+						{submitError && (
+							<Alert color="red">
+								{submitError}
+							</Alert>
+						)}
 						<Button type="button" variant="default" onClick={handleClose}>
 							Cancelar
 						</Button>
-						<Button type="submit">
+						<Button type="submit" loading={submitting}>
 							Cadastrar
 						</Button>
 					</Group>
