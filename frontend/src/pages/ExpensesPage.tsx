@@ -1,6 +1,9 @@
-import { Group, Paper, Stack, Title, Button, Table, Text, Badge, Center, Loader, Alert, SimpleGrid, Pagination } from '@mantine/core'
+import {
+	Group, Paper, Stack, Title, Button, Table, Text, Badge, Center, Loader, Alert, SimpleGrid, Pagination, ActionIcon,
+	Menu,
+} from '@mantine/core'
 import { DateInput } from '@mantine/dates'
-import { IconPlus } from '@tabler/icons-react'
+import { IconDotsVertical, IconPencil, IconTrash, IconPlus } from '@tabler/icons-react'
 import { useEffect, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import { expenseApi } from '../api/expenses'
@@ -56,6 +59,28 @@ function ExpensesPage() {
 				</Badge>
 			</Table.Td>
 			<Table.Td>{formatCurrency(expense.amount)}</Table.Td>
+			<Table.Td>
+				<Menu position="bottom-end" shadow="md">
+					<Menu.Target>
+						<ActionIcon variant="subtle" aria-label="Ações">
+							<IconDotsVertical size={18} />
+						</ActionIcon>
+					</Menu.Target>
+
+					<Menu.Dropdown>
+						<Menu.Item leftSection={<IconPencil size={16} />}>
+							Editar
+						</Menu.Item>
+
+						<Menu.Item
+							color="red"
+							leftSection={<IconTrash size={16} />}
+						>
+							Excluir
+						</Menu.Item>
+					</Menu.Dropdown>
+				</Menu>
+			</Table.Td>
 		</Table.Tr>
 	))
 
@@ -198,6 +223,7 @@ function ExpensesPage() {
 										<Table.Th>Data</Table.Th>
 										<Table.Th>Status</Table.Th>
 										<Table.Th>Valor</Table.Th>
+										<Table.Th>Ações</Table.Th>
 									</Table.Tr>
 								</Table.Thead>
 
