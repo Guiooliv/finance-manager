@@ -104,7 +104,6 @@ function ExpensesPage() {
 					Nova despesa
 				</Button>
 			</Group>
-
 			<Paper withBorder p="md">
 				<Stack gap="md">
 					<SimpleGrid cols={{ base: 1, sm: 2, lg: 4 }}>
@@ -119,7 +118,6 @@ function ExpensesPage() {
 								setFilters((current) => ({ ...current, categories }))
 							}
 						/>
-
 						<MultiFilter
 							label="Status"
 							placeholder="Todos os status"
@@ -131,7 +129,6 @@ function ExpensesPage() {
 								setFilters((current) => ({ ...current, statuses }))
 							}
 						/>
-
 						<DateInput
 							label="Data inicial"
 							placeholder="dd/mm/aaaa"
@@ -142,7 +139,6 @@ function ExpensesPage() {
 								setFilters((current) => ({ ...current, dateFrom: value ?? undefined }))
 							}
 						/>
-
 						<DateInput
 							label="Data final"
 							placeholder="dd/mm/aaaa"
@@ -188,33 +184,34 @@ function ExpensesPage() {
 						</Stack>
 					</Center>
 				) : (
-					<Table.ScrollContainer minWidth={700}>
-						<Table highlightOnHover verticalSpacing="xs">
-							<Table.Thead>
-								<Table.Tr>
-									<Table.Th>Nome</Table.Th>
-									<Table.Th>Categoria</Table.Th>
-									<Table.Th>Data</Table.Th>
-									<Table.Th>Status</Table.Th>
-									<Table.Th>Valor</Table.Th>
-								</Table.Tr>
-							</Table.Thead>
+					<Stack gap="md">
+						<Table.ScrollContainer minWidth={700}>
+							<Table highlightOnHover verticalSpacing="xs">
+								<Table.Thead>
+									<Table.Tr>
+										<Table.Th>Nome</Table.Th>
+										<Table.Th>Categoria</Table.Th>
+										<Table.Th>Data</Table.Th>
+										<Table.Th>Status</Table.Th>
+										<Table.Th>Valor</Table.Th>
+									</Table.Tr>
+								</Table.Thead>
 
-							<Table.Tbody>
-								{rows}
-							</Table.Tbody>
-						</Table>
-					</Table.ScrollContainer>
-
-				)}
-				{expensesPage && expensesPage.totalPages > 1 && (
-					<Center pb="md">
-						<Pagination
-							total={expensesPage.totalPages}
-							value={expensesPage.page + 1}
-							onChange={(page) => setCurrentPage(page - 1)}
-						/>
-					</Center>
+								<Table.Tbody>
+									{rows}
+								</Table.Tbody>
+							</Table>
+						</Table.ScrollContainer>
+						{expensesPage && expensesPage.totalPages > 1 && (
+							<Center pb="md">
+								<Pagination
+									total={expensesPage.totalPages}
+									value={expensesPage.page + 1}
+									onChange={(page) => setCurrentPage(page - 1)}
+								/>
+							</Center>
+						)}
+					</Stack>
 				)}
 			</Paper>
 		</Stack>
