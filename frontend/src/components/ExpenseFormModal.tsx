@@ -163,12 +163,12 @@ function ExpenseFormModal({
 						withAsterisk
 						{...form.getInputProps('status')}
 					/>
+					{submitError && (
+						<Alert color="red">
+							{submitError}
+						</Alert>
+					)}
 					<Group justify="flex-end">
-						{submitError && (
-							<Alert color="red">
-								{submitError}
-							</Alert>
-						)}
 						<Button type="button" variant="default" onClick={handleClose}>
 							Cancelar
 						</Button>
