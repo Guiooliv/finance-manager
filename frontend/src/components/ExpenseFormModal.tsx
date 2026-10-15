@@ -1,9 +1,9 @@
 import { Button, Group, Modal, NumberInput, Select, Stack, TextInput, Alert } from '@mantine/core'
 import { DateInput } from '@mantine/dates'
 import { useForm } from '@mantine/form'
-import type { ExpenseCategory, ExpenseStatus, ExpenseCreateRequest } from '../types/expense'
+import type { Expense, ExpenseCategory, ExpenseStatus, ExpenseCreateRequest } from '../types/expense'
 import { categoryOptions, statusOptions } from '../constants/expenseFormatters'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import { expenseApi } from '../api/expenses'
 
@@ -11,6 +11,8 @@ interface ExpenseFormModalProps {
 	opened: boolean
 	onClose: () => void
 	onCreated: () => void
+	onUpdated: () => void
+	expense: Expense | null
 }
 
 type ExpenseFormValues = {
@@ -24,11 +26,12 @@ type ExpenseFormValues = {
 function ExpenseFormModal({
 	opened,
 	onClose,
-	onCreated
+	onCreated,
+	onUpdated,
+	expense
 }: ExpenseFormModalProps) {
 
 	const { token } = useAuth()
-
 	const [submitting, setSubmitting] = useState(false)
 	const [submitError, setSubmitError] = useState<string | null>(null)
 
@@ -76,6 +79,27 @@ function ExpenseFormModal({
 		}
 	})
 
+	useEffect(() => {
+		if (!opened) {
+			return
+		}
+
+		if (expense) {
+			form.setValues({
+				name: expense.name,
+				amount: expense.amount,
+				date: expense.date,
+				category: expense.category,
+				status: expense.status
+			})
+		} else {
+			form.reset()
+		}
+
+		form.clearErrors()
+		setSubmitError(null)
+	}, [expense, opened])
+
 	function handleClose() {
 		form.reset()
 		setSubmitError(null)
@@ -105,14 +129,23 @@ function ExpenseFormModal({
 		setSubmitError(null)
 
 		try {
-			await expenseApi.create(request, token)
+			if (expense) {
+				await expenseApi.update(expense.id, request, token)
+				onUpdated()
+			} else {
+				await expenseApi.create(request, token)
+				onCreated()
+			}
 
 			form.reset()
 			onClose()
-			onCreated()
 		} catch (err) {
 			console.error(err)
-			setSubmitError('Não foi possível cadastrar a despesa.')
+			setSubmitError(
+				expense
+					? 'Não foi possível atualizar a despesa.'
+					: 'Não foi possível cadastrar a despesa.'
+			)
 		} finally {
 			setSubmitting(false)
 		}
@@ -122,7 +155,7 @@ function ExpenseFormModal({
 		<Modal
 			opened={opened}
 			onClose={handleClose}
-			title="Nova despesa"
+			title={expense ? 'Editar despesa' : 'Nova despesa'}
 		>
 			<form onSubmit={form.onSubmit(handleSubmit)}>
 				<Stack>
@@ -173,7 +206,7 @@ function ExpenseFormModal({
 							Cancelar
 						</Button>
 						<Button type="submit" loading={submitting}>
-							Cadastrar
+							{expense ? 'Salvar alterações' : 'Cadastrar'}
 						</Button>
 					</Group>
 				</Stack>

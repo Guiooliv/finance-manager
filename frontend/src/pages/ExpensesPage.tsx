@@ -7,13 +7,14 @@ import { IconDotsVertical, IconPencil, IconTrash, IconPlus } from '@tabler/icons
 import { useEffect, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import { expenseApi } from '../api/expenses'
-import { type Expense, type ExpenseFilters } from '../types/expense'
+import type { Expense, ExpenseFilters } from '../types/expense'
 import type { PageResponse } from '../types/pagination'
 import { MultiFilter } from '../components/MultiFilter'
 import { categoryOptions, statusOptions } from '../constants/expenseFormatters'
 import { useDisclosure } from '@mantine/hooks';
 import { categoryLabels, statusLabels, formatCurrency, formatDate, statusColors } from '../constants/expenseFormatters'
 import ExpenseFormModal from '../components/ExpenseFormModal';
+import DeleteFormModal from '../components/DeleteExpenseModal'
 
 function ExpensesPage() {
 	const { token } = useAuth()
@@ -25,6 +26,9 @@ function ExpensesPage() {
 	const [currentPage, setCurrentPage] = useState(0)
 	const [opened, { open, close }] = useDisclosure(false)
 	const [refreshKey, setRefreshKey] = useState(0)
+	const [selectedExpense, setSelectedExpense] = useState<Expense | null>(null)
+	const [expenseToDelete, setExpenseToDelete] = useState<Expense | null>(null)
+	const [deleteOpened, { open: openDelete, close: closeDelete }] = useDisclosure(false)
 
 	useEffect(() => {
 		if (!token) {
@@ -68,13 +72,14 @@ function ExpensesPage() {
 					</Menu.Target>
 
 					<Menu.Dropdown>
-						<Menu.Item leftSection={<IconPencil size={16} />}>
+						<Menu.Item leftSection={<IconPencil size={16} />} onClick={() => handleEditClick(expense)} >
 							Editar
 						</Menu.Item>
 
 						<Menu.Item
 							color="red"
 							leftSection={<IconTrash size={16} />}
+							onClick={() => handleDeleteClick(expense)}
 						>
 							Excluir
 						</Menu.Item>
@@ -106,6 +111,47 @@ function ExpensesPage() {
 		setRefreshKey((current) => current + 1)
 	}
 
+	function handleExpenseUpdated() {
+		setRefreshKey((current) => current + 1)
+	}
+
+	function handleCreateClick() {
+		setSelectedExpense(null)
+		open()
+	}
+
+	function handleCloseModal() {
+		setSelectedExpense(null)
+		close()
+	}
+
+	function handleEditClick(expense: Expense) {
+		setSelectedExpense(expense)
+		open()
+	}
+
+	function handleDeleteClick(expense: Expense) {
+		setExpenseToDelete(expense)
+		openDelete()
+	}
+
+	function handleCloseDelete() {
+		setExpenseToDelete(null)
+		closeDelete()
+	}
+
+	function handleExpenseDeleted() {
+		if (
+			expensesPage?.content.length === 1 &&
+			currentPage > 0
+		) {
+			setCurrentPage((current) => current - 1)
+			return
+		}
+
+		setRefreshKey((current) => current + 1)
+	}
+
 	const hasAppliedFilters = Object.values(appliedFilters).some((value) => {
 		if (Array.isArray(value)) {
 			return value.length > 0
@@ -124,13 +170,15 @@ function ExpensesPage() {
 					</Text>
 				</div>
 
-				<Button leftSection={<IconPlus size={18} />} onClick={open}>
+				<Button leftSection={<IconPlus size={18} />} onClick={handleCreateClick}>
 					Nova despesa
 				</Button>
 				<ExpenseFormModal
 					opened={opened}
-					onClose={close}
+					onClose={handleCloseModal}
 					onCreated={handleExpenseCreated}
+					onUpdated={handleExpenseUpdated}
+					expense={selectedExpense}
 				/>
 			</Group>
 			<Paper withBorder p="md">
