@@ -5,6 +5,8 @@
 }
 
 .header {
+  display: flex;
+  flex-direction: column;
   padding: 16px;
   border-bottom: 1px solid #3a3a3a;
 }

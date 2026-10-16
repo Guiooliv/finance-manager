@@ -4,10 +4,15 @@ import { MantineProvider } from '@mantine/core'
 import { BrowserRouter } from 'react-router-dom'
 
 import '@mantine/core/styles.css'
+import '@mantine/dates/styles.css'
 import './index.css'
 
 import App from './App.tsx'
 import AuthProvider from './auth/AuthProvider.tsx'
+import dayjs from 'dayjs'
+import customParseFormat from 'dayjs/plugin/customParseFormat'
+
+dayjs.extend(customParseFormat)
 
 createRoot(document.getElementById('root')!).render(
     <StrictMode>
@@ -18,5 +23,5 @@ createRoot(document.getElementById('root')!).render(
                 </AuthProvider>
             </BrowserRouter>
         </MantineProvider>
-    </StrictMode>,
+    </StrictMode>
 )

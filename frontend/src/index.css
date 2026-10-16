@@ -11,8 +11,8 @@ body {
 }
 
 :root {
-  --fm-primary: #7C3AED;
-  --fm-secondary: #AB55F7;
+  --fm-primary: var(--mantine-color-violet-6);
+  --fm-secondary: var(--mantine-color-violet-5);
   --fm-background: #121318;
   --fm-surface: #262626;
   --fm-text: #F5F5F5;

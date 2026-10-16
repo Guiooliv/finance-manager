@@ -2,13 +2,13 @@ import { createContext, useContext } from 'react'
 import type { User } from '../api/auth'
 
 interface AuthContextData {
-    user: User | null;
-    token: string | null;
-    loading: boolean;
-    isAuthenticated: boolean;
+    user: User | null
+    token: string | null
+    loading: boolean
+    isAuthenticated: boolean
 
     signIn(username: string, password: string): Promise<void>;
-    logout(): void;
+    logout(): void
 }
 
 export const AuthContext = createContext<AuthContextData | undefined>(
