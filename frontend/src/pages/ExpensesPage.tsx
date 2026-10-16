@@ -180,6 +180,12 @@ function ExpensesPage() {
 					onUpdated={handleExpenseUpdated}
 					expense={selectedExpense}
 				/>
+				<DeleteFormModal
+					opened={deleteOpened}
+					expense={expenseToDelete}
+					onClose={handleCloseDelete}
+					onDeleted={handleExpenseDeleted}
+				/>
 			</Group>
 			<Paper withBorder p="md">
 				<Stack gap="md">
