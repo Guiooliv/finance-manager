@@ -1,7 +1,6 @@
-import { Button, Group, Modal, Stack, Text } from '@mantine/core'
-import type { Expense } from '../types/expense'
+import { Alert, Button, Group, Modal, Stack, Text } from '@mantine/core'
 import { useState } from 'react'
-import { Alert } from '@mantine/core'
+import type { Expense } from '../types/expense'
 
 import { useAuth } from '../auth/AuthContext'
 import { expenseApi } from '../api/expenses'
@@ -26,7 +25,7 @@ function DeleteFormModal({
 	const [deleteError, setDeleteError] = useState<string | null>(null)
 
 	async function handleDelete() {
-		if (!token || !expense) {
+		if (!token || !expense || deleting) {
 			return
 		}
 
@@ -56,6 +55,9 @@ function DeleteFormModal({
 			opened={opened}
 			onClose={handleClose}
 			title="Excluir despesa"
+			closeOnEscape={!deleting}
+			closeOnClickOutside={!deleting}
+			withCloseButton={!deleting}
 		>
 			<Stack>
 				<Text>
@@ -78,6 +80,7 @@ function DeleteFormModal({
 					<Button
 						variant="default"
 						onClick={handleClose}
+						disabled={deleting}
 					>
 						Cancelar
 					</Button>
