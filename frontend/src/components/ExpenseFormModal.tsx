@@ -79,13 +79,15 @@ function ExpenseFormModal({
 		}
 	})
 
+	const { setValues, reset, clearErrors } = form
+
 	useEffect(() => {
 		if (!opened) {
 			return
 		}
 
 		if (expense) {
-			form.setValues({
+			setValues({
 				name: expense.name,
 				amount: expense.amount,
 				date: expense.date,
@@ -93,12 +95,11 @@ function ExpenseFormModal({
 				status: expense.status
 			})
 		} else {
-			form.reset()
+			reset()
 		}
 
-		form.clearErrors()
-		setSubmitError(null)
-	}, [expense, opened])
+		clearErrors()
+	}, [expense, opened, setValues, reset, clearErrors])
 
 	function handleClose() {
 		form.reset()
